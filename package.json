@@ -1,0 +1,27 @@
+{
+  "name": "bluemoon-groups-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BlueMoon Groups CRM frontend",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @bluemoon/web dev",
+    "build": "pnpm --filter @bluemoon/shared --filter @bluemoon/ui build && pnpm --filter @bluemoon/web build",
+    "typecheck": "pnpm --filter @bluemoon/shared --filter @bluemoon/ui build && pnpm --recursive run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --check \"**/*.{ts,tsx,js,json,md,yaml,yml}\"",
+    "format:fix": "prettier --write \"**/*.{ts,tsx,js,json,md,yaml,yml}\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.13.9",
+    "eslint": "^9.21.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.69.0"
+  }
+}

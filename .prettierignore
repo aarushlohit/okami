@@ -1,0 +1,13 @@
+node_modules
+**/dist/**
+dist
+**/build/**
+build
+coverage
+*.log
+.pnpm-store
+package-lock.json
+pnpm-lock.yaml
+**/*.d.ts
+**/*.d.ts.map
+**/*.js.map

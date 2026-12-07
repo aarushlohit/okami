@@ -1,0 +1,142 @@
+# ============================================================================
+# Okami: the vulnerable CRM lab + the Blue Moon Crowd Triage site. Docker only.
+#
+#   deploy/up.sh                      first run: makes deploy/.env with random secrets, builds, starts
+#   docker compose --env-file deploy/.env ps | logs -f | down
+#
+# Sites (plain HTTP on the server's IP; BIND_ADDR and the ports come from deploy/.env):
+#   Triage  http://<server-ip>:${TRIAGE_PORT:-3003}
+#   CRM     http://<server-ip>:${CRM_PORT:-3000}
+#
+# The CRM is INTENTIONALLY VULNERABLE, including code execution. It is contained:
+#   - its own network with NO internet access (crm_front / db_crm / fixlink are internal)
+#   - unprivileged user, read-only filesystem, no capabilities, CPU/memory/process limits
+#   - a database account that can only touch okami_crm and okami_lab, never the triage data
+# ============================================================================
+name: okami
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run deploy/up.sh to create deploy/.env}
+      CRM_DB_PASSWORD: ${CRM_DB_PASSWORD:?}
+      TRIAGE_DB_PASSWORD: ${TRIAGE_DB_PASSWORD:?}
+      LAB_RO_PASSWORD: ${LAB_RO_PASSWORD:?}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--skip-name-resolve"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init-docker.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    networks: [db_crm, db_triage]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+  # ---------------------------------------------------------------- CRM (vulnerable)
+  crm-api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PORT: "3001"
+      DB_DRIVER: mysql
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_SSL: "1"
+      MYSQL_USER: okami_crm
+      MYSQL_PASSWORD: ${CRM_DB_PASSWORD:?}
+      MYSQL_DATABASE: okami_crm
+      MYSQL_LAB_DATABASE: okami_lab
+      LAB_RO_USER: okami_labro
+      LAB_RO_PASSWORD: ${LAB_RO_PASSWORD:?}
+      LAB_FIX_TOKEN: ${LAB_FIX_TOKEN:?}
+      ALLOWED_ORIGINS: http://${PUBLIC_HOST:-localhost}:${CRM_PORT:-3000}
+      # JWT_SECRET is deliberately left unset: the lab's weak default is the secret students leak and forge.
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [crm_front, db_crm, fixlink]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - crm_uploads:/app/uploads
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 768m
+    cpus: 1.0
+
+  crm-web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      crm-api:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:${CRM_PORT:-3000}:80"
+    networks: [public, crm_front]
+
+  # ---------------------------------------------------------------- Triage (secure)
+  triage-api:
+    build: ./triage-portal/server
+    restart: unless-stopped
+    environment:
+      PORT: "3002"
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_SSL: "1"
+      MYSQL_USER: okami_triage
+      MYSQL_PASSWORD: ${TRIAGE_DB_PASSWORD:?}
+      MYSQL_DATABASE: okami_triage
+      TRIAGE_JWT_SECRET: ${TRIAGE_JWT_SECRET:?}
+      TRIAGE_ADMIN_PASSWORD: ${TRIAGE_ADMIN_PASSWORD:?}
+      TRIAGE_ANALYST_PASSWORD: ${TRIAGE_ANALYST_PASSWORD:?}
+      TRIAGE_STUDENT_PASSWORD: ${TRIAGE_STUDENT_PASSWORD:-student123}
+      ALLOWED_ORIGINS: http://${PUBLIC_HOST:-localhost}:${TRIAGE_PORT:-3003}
+      CRM_URL: http://crm-api:3001
+      LAB_FIX_TOKEN: ${LAB_FIX_TOKEN:?}
+      POC_VERIFY: ${POC_VERIFY:-on}
+      TRIAGE_DATA_DIR: /data
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # public: reach Google Drive to check PoC links. triage_front: the website. db_triage: MySQL.
+    # fixlink: tells the CRM which bug to patch.
+    networks: [public, triage_front, db_triage, fixlink]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - triage_data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 512m
+
+  triage-web:
+    build: ./triage-portal/web
+    restart: unless-stopped
+    depends_on:
+      triage-api:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:${TRIAGE_PORT:-3003}:80"
+    networks: [public, triage_front]
+
+networks:
+  public: {}
+  crm_front: { internal: true }
+  triage_front: { internal: true }
+  db_crm: { internal: true }
+  db_triage: { internal: true }
+  fixlink: { internal: true }
+
+volumes:
+  mysql_data:
+  crm_uploads:
+  triage_data:
