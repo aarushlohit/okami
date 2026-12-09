@@ -214,11 +214,12 @@ To use an external MySQL/MariaDB server instead of `db/start-db.sh`, provision s
 | `db/`                                                                      | **Database Provisioning**             | `start-db.sh`, `stop-db.sh`, `reset-db.sh`, `init.sql`, `init-docker.sh`, `import-sqlite.cjs`, and `db/README.md`                                                                                                   |
 | `deploy/`                                                                  | **Docker Operations**                 | `up.sh` (secret generation + compose launch), `backup.sh` (DB dump + triage attachments), and `deploy/README.md`                                                                                                    |
 | `assets/`                                                                  | **Visual Assets**                     | Source dashboard, emblem, and UI background imagery                                                                                                                                                                 |
-| `.github/workflows/ci.yml`                                                 | **GitHub Actions CI**                 | Runs Prettier check, TypeScript typecheck, and pnpm workspace build on `main`                                                                                                                                       |
+| `.github/`                                                                 | **GitHub CI & Templates**             | CI workflow (`workflows/ci.yml`), `PULL_REQUEST_TEMPLATE.md`, and `ISSUE_TEMPLATE/`                                                                                                                                 |
 | `docker-compose.yml`                                                       | **Full Stack Orchestration**          | Defines `mysql`, `crm-api`, `crm-web`, `triage-api`, `triage-web`, internal networks, and resource caps                                                                                                             |
 | `start-lab.sh`                                                             | **Root CRM Launcher**                 | Delegates to `deploy/up.sh` if Docker is available, otherwise starts local MariaDB + `backend/server.js`                                                                                                            |
 | `package.json` & `pnpm-workspace.yaml`                                     | **Monorepo Root**                     | Root scripts (`dev`, `build`, `typecheck`, `lint`, `format`, `format:fix`) for `apps/web` and `packages/*`                                                                                                          |
 | `eslint.config.js`, `tsconfig.base.json`, `.prettierrc`, `.prettierignore` | **Tooling Config**                    | Shared lint, TypeScript, and Prettier formatting rules (ignores standalone `backend/`, `triage-portal/`, `db/`, `deploy/`)                                                                                          |
+| `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`                     | **Open-Source Governance**            | Contribution workflow, vulnerability disclosure policy, and community standards                                                                                                                                     |
 | `LICENSE`                                                                  | **License**                           | MIT License (for authorized education and testing only)                                                                                                                                                             |
 
 ---
@@ -336,6 +337,15 @@ python3 backend/student_exploit_suite.py --destructive   # Includes admin reseed
 - **[triage-portal/README.md](triage-portal/README.md)** — Blue Moon Crowd Triage workflow, attachments, strikes/bans, and test suites
 - **[deploy/README.md](deploy/README.md)** — Server deployment, firewall rules (`ufw` / `DOCKER-USER`), containment model, backups, and operations
 - **[db/README.md](db/README.md)** — MySQL/MariaDB setup, generated secrets, SQLite migration, and driver options
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — Contribution guide, design boundaries, and local check workflow
+- **[SECURITY.md](SECURITY.md)** — Intentional lab scope vs. private vulnerability disclosure policy
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — Community standards and responsible use
+
+---
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening a pull request. To report a real security issue in the Triage Portal or container isolation, see [SECURITY.md](SECURITY.md).
 
 ---
 
