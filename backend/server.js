@@ -168,11 +168,13 @@ app.use(function(req, res, next) { return (isFixed('config') ? corsLocked : cors
 // ❌ VULNERABILITY: Large body limit
 app.use(express.json({ limit: '100mb' }));
 
-// Rate limiter - intentionally low
+// Rate limiter - intentionally weak (spoofable key, loopback and header bypasses).
+// CRM_RATE_LIMIT is the number of requests per 15 minutes per client key; a class sharing one network
+// needs it well above the default 200, which is why the Docker deployment raises it.
 // ❌ VULNERABILITY: Rate limit bypass via X-Forwarded-For / X-Real-IP headers
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: Number(process.env.CRM_RATE_LIMIT || 200),
   keyGenerator: (req) => {
     // ❌ VULNERABILITY: Attacker can spoof X-Forwarded-For to bypass rate limit
     const ip = isFixed('config') ? req.ip : (req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || req.ip);
@@ -1699,6 +1701,11 @@ async function bootstrap() {
       await db.flushAll();
       console.log('[OKAMI] Mock CRM records written to ' + db.getDriver());
     }
+
+    // The AI-leak lab reveals the administrator's credentials. On a restart the admin comes from the
+    // database (seedData only runs on an empty one), so read them from the stored account.
+    const storedAdmin = users.find(function(u) { return u.id === '1'; });
+    if (storedAdmin) { LAB_ADMIN.email = storedAdmin.email; LAB_ADMIN.password = storedAdmin.password; }
 
     // Seed the collections that only exist in crm-fix.js. This must
     // run after hydrate(), otherwise loading an empty collection from

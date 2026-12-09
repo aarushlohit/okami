@@ -13,6 +13,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
@@ -116,12 +117,30 @@ const origins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3003,http://12
 app.use(cors({ origin: origins }));
 app.use(express.json({ limit: '200kb' }));
 
+// Two layers, because a whole class can share one campus IP address:
+//  - per address: generous, only stops floods (TRIAGE_IP_AUTH_LIMIT per 15 minutes)
+//  - per address AND username: strict, and only FAILED logins count, so guessing one account's
+//    password is stopped (TRIAGE_LOGIN_LIMIT) without affecting anyone else on the same network
+const rateMessage = { success: false, error: { code: 'RATE_LIMITED', message: 'Too many attempts, try again later' } };
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: Number(process.env.TRIAGE_AUTH_LIMIT || 50),
+  limit: Number(process.env.TRIAGE_IP_AUTH_LIMIT || 600),
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many attempts, try again later' } },
+  message: rateMessage,
+});
+const loginGuessLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.TRIAGE_LOGIN_LIMIT || 10),
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const b = req.body || {};
+    const who = String(typeof b.username === 'string' ? b.username : typeof b.email === 'string' ? b.email : '').toLowerCase().slice(0, 80);
+    return `${ipKeyGenerator(String(req.ip || 'unknown'))}|${who}`;
+  },
+  message: rateMessage,
 });
 
 app.get('/api/v1/health', (req, res) => res.json({ success: true, data: { service: 'bluemoon-triage', status: 'ok' } }));
@@ -140,7 +159,7 @@ function parseUsername(input) {
   return domain === DOMAIN && USERNAME_RE.test(name) ? name : null;
 }
 
-app.post('/api/v1/auth/login', authLimiter, (req, res) => {
+app.post('/api/v1/auth/login', authLimiter, loginGuessLimiter, (req, res) => {
   const b = req.body || {};
   const name = parseUsername(b.username !== undefined ? b.username : b.email);
   const password = str(b.password);

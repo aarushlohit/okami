@@ -97,6 +97,7 @@ The lab token is sent as `X-Lab-Token` and must match `LAB_FIX_TOKEN` on both se
 | `JWT_SECRET` | weak on purpose | token signing secret |
 | `LAB_FIX_TOKEN` | none (fix API needs a signed-in admin) | shared with the triage API for auto-fix |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001` | CORS origins |
+| `CRM_RATE_LIMIT` | `200` (Docker: `1500`) | requests per 15 minutes per client key. Deliberately bypassable (a lab flaw), but a class sharing one network needs it well above 200 |
 
 `backend/lab.env` contains **fake** keys planted for the path-traversal exercise. Nothing in it is a real credential.
 

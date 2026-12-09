@@ -422,12 +422,14 @@ function audit(actor, action, reportId, note) {
 
 // Tighter than the global limiter: report submission is an
 // expensive, abuse-prone action.
+// Counted per signed-in user, not per IP address: a whole class often shares one campus address,
+// and one student's submissions must never lock out the rest. The daily per-user cap still applies.
 const submissionLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: Number(process.env.TRIAGE_SUBMIT_LIMIT || 30),
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => ipKeyGenerator(String(req.ip || 'unknown')),
+  keyGenerator: (req) => (req.user && req.user.id ? `u:${req.user.id}` : ipKeyGenerator(String(req.ip || 'unknown'))),
   message: {
     success: false,
     error: { code: 'RATE_LIMITED', message: 'Too many submissions. Please slow down.' },
