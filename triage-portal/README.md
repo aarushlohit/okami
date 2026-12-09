@@ -64,6 +64,21 @@ analysts or demo reports. Anyone can sign up, and new accounts are always report
 demotes them) on the **Users** tab, where bans are also lifted. `CRM_API_PUBLIC_URL` and `CRM_WEB_PUBLIC_URL` set the lab
 addresses shown on the Programs page; `LAB_FIX_TOKEN` (shared with the CRM) switches auto-fix on.
 
+Rate limits are set for a class sharing one network address: sign-up and sign-in allow `TRIAGE_IP_AUTH_LIMIT` (600) requests per
+15 minutes per address, and `TRIAGE_LOGIN_LIMIT` (10) *failed* logins per address and username; submissions are limited per
+signed-in user (`TRIAGE_SUBMIT_LIMIT`, 30 per 15 minutes, plus a daily cap), never per address.
+
+### Check a deployment
+
+Right after `deploy/up.sh`, with `deploy/.env` loaded and a public Google Drive test video of your own:
+
+```sh
+POC_TEST_LINK='https://drive.google.com/file/d/<id>/view?usp=sharing' python3 triage-portal/tests/launch_check.py   # ~95 checks
+POC_TEST_LINK='...' N=60 python3 triage-portal/tests/load_class.py                                               # 60 students, one IP
+```
+
+They create test accounts and reports, so wipe the deployment's data afterwards (see `deploy/README.md`).
+
 ## Configuration
 
 | Variable | Default | Meaning |

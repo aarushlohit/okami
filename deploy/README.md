@@ -76,6 +76,7 @@ Start from nothing (deletes ALL data, accounts and reports): `docker compose --e
 | `PUBLIC_HOST` | the server IP students use (detected on first run; edit if wrong) |
 | `TRIAGE_ADMIN_USERNAME`, `TRIAGE_ADMIN_PASSWORD` | generated; the triage administrator, created only when the triage database is first created |
 | `CRM_ADMIN_EMAIL`, `CRM_ADMIN_PASSWORD` | generated; the CRM lab administrator. No student or analyst accounts exist: students sign up, and the triage admin promotes analysts |
+| `CRM_RATE_LIMIT` | CRM requests per 15 minutes per client address (default 1500). The lab's rate-limit exercise deliberately exhausts it, which blocks everyone behind the same address for up to 15 minutes: run that exercise when the class is not busy, or `docker compose restart crm-api` to clear it |
 | `POC_VERIFY` | `on` checks that students' Google Drive PoC links are public; `off` skips the check |
 
 Note: the triage site needs outbound internet only to check Drive links; it is the only app container with it.
