@@ -8,14 +8,15 @@ interface Props {
   mode: 'login' | 'signup';
   go: (path: string) => void;
   onAuthed: (u: AuthUser) => void;
+  notice?: string | null;
 }
 
-export const AuthPage: React.FC<Props> = ({ mode, go, onAuthed }) => {
+export const AuthPage: React.FC<Props> = ({ mode, go, onAuthed, notice }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(notice || null);
   const [busy, setBusy] = useState(false);
   const signup = mode === 'signup';
 
@@ -86,12 +87,6 @@ export const AuthPage: React.FC<Props> = ({ mode, go, onAuthed }) => {
             {signup ? 'Already registered? ' : 'No account yet? '}
             <button type="button" className="link" onClick={() => go(signup ? '/login' : '/signup')}>{signup ? 'Sign in' : 'Make one'}</button>
           </div>
-          {!signup && (
-            <div className="demo">
-              Just looking around?{' '}
-              <button type="button" className="link" onClick={() => { setUsername('student'); setPassword('student123'); }}>Fill in the demo student</button>
-            </div>
-          )}
         </form>
       </main>
     </div>

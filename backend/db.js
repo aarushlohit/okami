@@ -132,14 +132,20 @@ function flushSqlite(entry) {
 // MySQL / MariaDB driver (the default)
 // Each collection is a table of (id, doc-as-JSON). Settings (defaults match
 // db/start-db.sh): MYSQL_HOST=127.0.0.1 MYSQL_PORT=3307 MYSQL_USER=okami
-// MYSQL_PASSWORD=okami_lab_pw MYSQL_DATABASE=okami_crm
+// MYSQL_PASSWORD=<from .db/credentials.env or your deploy env> MYSQL_DATABASE=okami_crm
 // ------------------------------------------------------------
+// Secrets are never defaulted: a missing one stops the start with a clear message.
+function need(name) {
+  if (!process.env[name]) throw new Error(`${name} is not set. Run db/start-db.sh and load .db/credentials.env, or set it in the environment.`);
+  return process.env[name];
+}
+
 function mysqlConfig() {
   return {
     host: process.env.MYSQL_HOST || '127.0.0.1',
     port: Number(process.env.MYSQL_PORT || 3307),
     user: process.env.MYSQL_USER || 'okami',
-    password: process.env.MYSQL_PASSWORD || 'okami_lab_pw',
+    password: need('MYSQL_PASSWORD'),
     database: process.env.MYSQL_DATABASE || 'okami_crm',
     // MYSQL_SSL=1 encrypts the connection (needed for MySQL 8's default password method).
     // The server's certificate is self-signed inside the private Docker network, so it is not verified.

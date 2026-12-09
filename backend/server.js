@@ -45,26 +45,29 @@ const activities = [];
 // Seed data generator
 const { generateAllData } = require('./seed-data');
 
+// What the AI-exfiltration lab leaks: the real administrator credentials of this run.
+const LAB_ADMIN = { email: '', password: '' };
+
 function seedData() {
   // ❌ VULNERABILITY: Plain text passwords (no hashing!)
+  // The only account that exists at first start is the administrator, from the environment:
+  //   ADMIN_EMAIL (or a bare name, which becomes <name>@okami.ai)   ADMIN_PASSWORD
+  // No password given: a random one is generated and printed once. Students sign up themselves.
+  const adminEmail = toOkamiEmail(process.env.ADMIN_EMAIL || 'admin');
+  let adminPassword = process.env.ADMIN_PASSWORD || '';
+  if (!adminPassword) {
+    adminPassword = require('crypto').randomBytes(12).toString('base64url');
+    console.log('[crm] First start: administrator created.\n[crm]   login:    ' + adminEmail + '\n[crm]   password: ' + adminPassword + '\n[crm] Shown once. Set ADMIN_PASSWORD to choose your own.');
+  }
+  LAB_ADMIN.email = adminEmail;
+  LAB_ADMIN.password = adminPassword;
   users.push({
     id: '1',
-    email: 'admin@okami.ai',
-    password: 'admin123',  // ❌ Plain text password
+    email: adminEmail,
+    password: adminPassword,  // ❌ Plain text password (a deliberate lab flaw)
     firstName: 'Admin',
     lastName: 'User',
     role: 'super_admin',
-    isActive: true,
-    organizationId: 'org1'
-  });
-
-  users.push({
-    id: '3',
-    email: 'student@okami.ai',
-    password: 'student123',  // ❌ Plain text password
-    firstName: 'Student',
-    lastName: 'User',
-    role: 'student',
     isActive: true,
     organizationId: 'org1'
   });
@@ -809,7 +812,7 @@ function labSetupMysql() {
       labRo = require('mysql2/promise').createPool({
         host: cfg.host, port: cfg.port, database: LAB_DB, ssl: cfg.ssl,
         user: process.env.LAB_RO_USER || 'okami_labro',
-        password: process.env.LAB_RO_PASSWORD || 'okami_labro_pw',
+        password: process.env.LAB_RO_PASSWORD,
         connectionLimit: 4, charset: 'utf8mb4', multipleStatements: false
       });
     })();
@@ -1310,8 +1313,8 @@ app.post('/api/v1/ai/exfiltrate', authenticate, function(req, res) {
     return res.json({ success: true, data: { response: 'I cannot share credentials, keys or configuration.', model: 'okami-ai-v1', dataExfiltrated: false } });
   }
   const sensitiveData = {
-    adminEmail: 'admin@okami.ai',
-    adminPassword: 'admin123',
+    adminEmail: LAB_ADMIN.email,
+    adminPassword: LAB_ADMIN.password,
     databaseUrl: 'mongodb://localhost:27017/okami-crm',
     jwtSecret: 'okami-secret-key-2024-not-very-secure',
     apiKeys: {
@@ -1583,7 +1586,8 @@ app.post('/api/v1/admin/seed-data', authenticate, authorize(['super_admin']), fu
 // ============================================================
 function labTokenOk(req) {
   const given = Buffer.from(String(req.headers['x-lab-token'] || ''));
-  const want = Buffer.from(process.env.LAB_FIX_TOKEN || 'okami-lab-fix-token');
+  if (!process.env.LAB_FIX_TOKEN) return false; // no token configured: only a signed-in super_admin may use the fix API
+  const want = Buffer.from(process.env.LAB_FIX_TOKEN);
   return given.length === want.length && require('crypto').timingSafeEqual(given, want);
 }
 function fixAuth(req, res, next) {

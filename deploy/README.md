@@ -74,8 +74,8 @@ Start from nothing (deletes ALL data, accounts and reports): `docker compose --e
 | `BIND_ADDR` | `0.0.0.0` (reachable on the server IP) or `127.0.0.1` (this machine only) |
 | `CRM_PORT`, `TRIAGE_PORT` | published ports (3000, 3003) |
 | `PUBLIC_HOST` | the server IP students use (detected on first run; edit if wrong) |
-| `TRIAGE_ADMIN_PASSWORD`, `TRIAGE_ANALYST_PASSWORD` | generated; used only when the triage database is first created |
-| `TRIAGE_STUDENT_PASSWORD` | the public demo student's password |
+| `TRIAGE_ADMIN_USERNAME`, `TRIAGE_ADMIN_PASSWORD` | generated; the triage administrator, created only when the triage database is first created |
+| `CRM_ADMIN_EMAIL`, `CRM_ADMIN_PASSWORD` | generated; the CRM lab administrator. No student or analyst accounts exist: students sign up, and the triage admin promotes analysts |
 | `POC_VERIFY` | `on` checks that students' Google Drive PoC links are public; `off` skips the check |
 
 Note: the triage site needs outbound internet only to check Drive links; it is the only app container with it.

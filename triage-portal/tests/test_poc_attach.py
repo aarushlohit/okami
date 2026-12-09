@@ -12,6 +12,10 @@ import urllib.request
 import urllib.error
 import zlib
 
+TEST_PW = os.environ["TEST_PASSWORD"]
+ADMIN_USER = os.environ.get("TRIAGE_ADMIN_USERNAME", "admin")
+ADMIN_PW = os.environ["TRIAGE_ADMIN_PW"]
+
 TRI = os.environ.get("TRIAGE_API", "http://localhost:3002")
 PUBLIC_POC = "https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view?usp=sharing"
 passed = failed = 0
@@ -83,8 +87,8 @@ def body(**over):
     return b
 
 
-student = login("student", "student123")
-admin = login("admin", os.environ.get("TRIAGE_ADMIN_PW", "admin123"))
+student = login("student", TEST_PW)
+admin = login(ADMIN_USER, ADMIN_PW)
 print("\nBlue Moon triage: program, PoC video, images, Markdown")
 
 print("\n[1] Program selection")

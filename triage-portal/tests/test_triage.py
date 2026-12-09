@@ -5,6 +5,10 @@ import json
 import urllib.request
 import urllib.error
 
+TEST_PW = os.environ["TEST_PASSWORD"]
+ADMIN_USER = os.environ.get("TRIAGE_ADMIN_USERNAME", "admin")
+ADMIN_PW = os.environ["TRIAGE_ADMIN_PW"]
+
 BASE = os.environ.get("TRIAGE_API", "http://localhost:3002")
 passed = 0
 failed = 0
@@ -56,8 +60,9 @@ print("=" * 70)
 print("BLUE MOON CROWD TRIAGE - TEST SUITE")
 print("=" * 70)
 
-student = login("student@okami.ai", "student123")
-admin = login("admin@okami.ai", os.environ.get("TRIAGE_ADMIN_PW", "admin123"))
+student = login("student@okami.ai", TEST_PW)
+STUDENT_ID = req("GET", "/api/v1/auth/me", token=student)[1]["data"]["user"]["id"]  # the real id, nothing is seeded
+admin = login(ADMIN_USER, ADMIN_PW)
 check("student login", bool(student))
 check("admin login", bool(admin))
 
@@ -129,7 +134,7 @@ r = d.get("data", {}).get("report", {})
 check("points cannot be injected", r.get("points") == 0, str(r.get("points")))
 check("status cannot be injected", r.get("status") == "SUBMITTED", str(r.get("status")))
 check("ratedSeverity cannot be injected", r.get("ratedSeverity") is None, str(r.get("ratedSeverity")))
-check("reporterId cannot be injected", r.get("reporterId") == "3", str(r.get("reporterId")))
+check("reporterId cannot be injected", r.get("reporterId") == STUDENT_ID, str(r.get("reporterId")))
 
 # --- XSS output encoding -------------------------------------------
 print("\n[4] Output encoding")

@@ -35,33 +35,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const DEMO_ADMIN_AUTH: AuthData = {
-  user: {
-    id: 'usr_admin_001',
-    email: 'admin@okami.ai',
-    firstName: 'Admin',
-    lastName: 'User',
-    isSuperAdmin: true,
-  },
-  organization: {
-    id: 'org_okami_001',
-    name: 'Okami Security Lab',
-    slug: 'okami',
-  },
-  role: {
-    id: 'role_admin_001',
-    name: 'Administrator',
-    permissions: ['*'],
-  },
-  memberships: [
-    {
-      organizationId: 'org_okami_001',
-      organizationName: 'Okami Security Lab',
-      organizationSlug: 'okami',
-      roleId: 'role_admin_001',
-    },
-  ],
-};
 
 const getStoredSession = (): AuthData | null => {
   try {
@@ -155,23 +128,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: true };
       }
       
-      // 3. Fallback for evaluator/preview when backend is not listening
-      if (
-        (res.error?.code === 'NETWORK_ERROR' || !res.success) &&
-        (email === 'admin@acme.local' || email === 'admin@acme.test')
-      ) {
-        setAuthData(DEMO_ADMIN_AUTH);
-        localStorage.setItem('bm_session', JSON.stringify(DEMO_ADMIN_AUTH));
-        return { success: true };
-      }
-
       return { success: false, error: res.error?.message || 'Login failed' };
     } catch (err: unknown) {
-      if (email === 'admin@acme.local' || email === 'admin@acme.test') {
-        setAuthData(DEMO_ADMIN_AUTH);
-        localStorage.setItem('bm_session', JSON.stringify(DEMO_ADMIN_AUTH));
-        return { success: true };
-      }
       const message = err instanceof Error ? err.message : 'Network error during login';
       return { success: false, error: message };
     }

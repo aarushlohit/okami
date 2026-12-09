@@ -3,7 +3,8 @@
 #   deploy/up.sh            build and start everything
 #   deploy/up.sh --pull     (any extra args go to `docker compose up`)
 # First run writes deploy/.env with fresh random secrets (mode 600). Keep that file; it holds the
-# database passwords and the triage admin/analyst passwords.
+# database passwords and the two administrator passwords. No student or analyst accounts are pre-made:
+# students sign up on the sites, and the triage admin promotes analysts on the Users tab.
 set -e
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ENVF=deploy/.env
@@ -17,7 +18,7 @@ HOST_IP="$(detect_ip)"; HOST_IP="${HOST_IP:-localhost}"
 rand() { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 if [ ! -f "$ENVF" ]; then
   umask 077
-  ADMIN_PW="$(rand)"; ANALYST_PW="$(rand)"
+  ADMIN_PW="$(rand)"; CRM_ADMIN_PW="$(rand)"
   cat > "$ENVF" <<ENV
 # Generated $(date -u +%FT%TZ). Do not commit.
 MYSQL_ROOT_PASSWORD=$(rand)
@@ -26,10 +27,10 @@ TRIAGE_DB_PASSWORD=$(rand)
 LAB_RO_PASSWORD=$(rand)
 LAB_FIX_TOKEN=$(rand)
 TRIAGE_JWT_SECRET=$(rand)$(rand)
+TRIAGE_ADMIN_USERNAME=${TRIAGE_ADMIN_USERNAME:-admin}
 TRIAGE_ADMIN_PASSWORD=$ADMIN_PW
-TRIAGE_ANALYST_PASSWORD=$ANALYST_PW
-# Demo student for the triage site (public by design; delete the account after the demo if you like)
-TRIAGE_STUDENT_PASSWORD=student123
+CRM_ADMIN_EMAIL=${CRM_ADMIN_EMAIL:-admin@okami.ai}
+CRM_ADMIN_PASSWORD=$CRM_ADMIN_PW
 
 # The two sites listen on the server's IP (plain HTTP, no domain). Open these two ports only to your
 # students' addresses in the server firewall (see deploy/README.md). BIND_ADDR=127.0.0.1 = this machine only.
@@ -43,8 +44,9 @@ TRUST_PROXY=1
 POC_VERIFY=on
 ENV
   echo "Created $ENVF with random secrets."
-  echo "  Triage admin login:   admin    / $ADMIN_PW"
-  echo "  Triage analyst login: analyst  / $ANALYST_PW"
+  echo "  Triage admin:  ${TRIAGE_ADMIN_USERNAME:-admin}  /  $ADMIN_PW"
+  echo "  CRM admin:     ${CRM_ADMIN_EMAIL:-admin@okami.ai}  /  $CRM_ADMIN_PW"
+  echo "  (no student accounts exist: students sign up themselves)"
 fi
 docker compose --env-file "$ENVF" up -d --build "$@"
 docker compose --env-file "$ENVF" ps

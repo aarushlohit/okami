@@ -19,7 +19,10 @@ export const AdminPanel: React.FC<Props> = ({ report, onSaved, onCancel }) => {
     DECISION_ACTIONS.includes(report.status) ? report.status : 'TRIAGED',
   );
   const [severity, setSeverity] = useState<TriageSeverity>(report.ratedSeverity || report.claimedSeverity || 'medium');
-  const [scope, setScope] = useState<TriageScope>(report.scope || 'unassigned');
+  const [scope, setScope] = useState<TriageScope>(
+    // An undecided scope would still score points, so start from In scope and let the analyst change it.
+    report.scope && report.scope !== 'unassigned' ? report.scope : 'in_scope',
+  );
   const [note, setNote] = useState('');
   const [internalNote, setInternalNote] = useState('');
   const [autoFix, setAutoFix] = useState(true);
@@ -48,9 +51,17 @@ export const AdminPanel: React.FC<Props> = ({ report, onSaved, onCancel }) => {
       const fx = res.data.report.autoFix;
       setNote('');
       setInternalNote('');
+      const d = res.data;
+      const strikeNote =
+        scope !== 'out_of_scope'
+          ? ''
+          : d.reporterBanned
+            ? ` Reporter reached ${d.strikeLimit} out-of-scope reports and is now banned. An admin can restore the account on the Users tab.`
+            : ` Reporter loses 1 point: strike ${d.reporterStrikes} of ${d.strikeLimit}.`;
       setMessage({
         ok: true,
         text:
+          strikeNote ? `Saved as ${statusLabel[action]}.${strikeNote}` :
           action === 'TRIAGED' && fx
             ? fx.status === 'applied' || fx.status === 'already'
               ? `Saved as Triaged. CRM: ${fx.message}`
@@ -106,7 +117,7 @@ export const AdminPanel: React.FC<Props> = ({ report, onSaved, onCancel }) => {
       </div>
       {scope === 'out_of_scope' && (
         <div style={{ ...hintStyle, color: '#c8102e', marginTop: '-0.3rem', marginBottom: '0.8rem' }}>
-          Out-of-scope reports earn no points and stay out of the standings.
+          Out of scope costs the reporter 1 point and counts as a strike. Five strikes ban the account until an admin restores it.
         </div>
       )}
 

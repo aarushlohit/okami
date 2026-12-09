@@ -16,10 +16,11 @@ import { TriageGuideView } from './features/triage/TriageGuideView';
 import { TriageProgramView } from './features/triage/TriageProgramView';
 import { TriageHacktivityView, TriageHacktivityReportView } from './features/triage/TriageHacktivityView';
 import { TriageProfileView } from './features/triage/TriageProfileView';
+import { AdminUsersView } from './features/triage/AdminUsersView';
 
 const ANALYST_ROLES = ['super_admin', 'analyst'];
 
-const NAV: { view: NavView; label: string; analystOnly?: boolean; also?: NavView[] }[] = [
+const NAV: { view: NavView; label: string; analystOnly?: boolean; adminOnly?: boolean; also?: NavView[] }[] = [
   { view: 'triage', label: 'Overview' },
   { view: 'triage-programs', label: 'Programs', also: ['triage-program'] },
   { view: 'triage-submit', label: 'New report' },
@@ -28,6 +29,7 @@ const NAV: { view: NavView; label: string; analystOnly?: boolean; also?: NavView
   { view: 'triage-hacktivity', label: 'Hacktivity', also: ['triage-hacktivity-report'] },
   { view: 'triage-leaderboard', label: 'Leaderboard', also: ['triage-profile'] },
   { view: 'triage-guide', label: 'Reporting guide' },
+  { view: 'triage-admin', label: 'Users', adminOnly: true },
 ];
 
 type PublicRoute = 'landing' | 'login' | 'signup';
@@ -40,6 +42,7 @@ export const App: React.FC = () => {
   const [view, setView] = useState<NavView>(initial.view);
   const [params, setParams] = useState<NavParams>(initial.params);
   const [pub, setPub] = useState<PublicRoute>(publicRoute(window.location.pathname));
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getToken()) return;
@@ -51,7 +54,7 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const out = () => { setUser(null); setPub('login'); window.history.replaceState({}, '', '/login'); };
+    const out = (e: Event) => { setNotice((e as CustomEvent<string | undefined>).detail || null); setUser(null); setPub('login'); window.history.replaceState({}, '', '/login'); };
     const pop = () => {
       const path = window.location.pathname;
       const p = pathToView(path);
@@ -95,7 +98,7 @@ export const App: React.FC = () => {
     return (
       <>
         <HandDefs />
-        {pub === 'login' || pub === 'signup' ? <AuthPage mode={pub} go={goPublic} onAuthed={authed} /> : <Landing go={goPublic} />}
+        {pub === 'login' || pub === 'signup' ? <AuthPage mode={pub} go={goPublic} onAuthed={authed} notice={notice} /> : <Landing go={goPublic} />}
       </>
     );
   }
@@ -109,7 +112,7 @@ export const App: React.FC = () => {
         <div className="row">
           <Brand onClick={() => navigate('triage')} />
           <nav className="app-tabs" aria-label="Main">
-            {NAV.filter((n) => !n.analystOnly || analyst).map((n) => {
+            {NAV.filter((n) => (!n.analystOnly || analyst) && (!n.adminOnly || user.role === 'super_admin')).map((n) => {
               const on = view === n.view || !!n.also?.includes(view);
               return (
                 <button key={n.view} className={on ? 'on' : ''} onClick={() => navigate(n.view)} aria-current={on ? 'page' : undefined}>
@@ -137,6 +140,7 @@ export const App: React.FC = () => {
         {view === 'triage-leaderboard' && <TriageLeaderboardView onNavigate={navigate} />}
         {view === 'triage-profile' && <TriageProfileView username={params.username} onNavigate={navigate} />}
         {view === 'triage-guide' && <TriageGuideView onNavigate={navigate} />}
+        {view === 'triage-admin' && <AdminUsersView onNavigate={navigate} />}
       </main>
     </>
   );

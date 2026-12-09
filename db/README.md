@@ -20,23 +20,26 @@ db/stop-db.sh      # stop it (data is kept)
 ```
 
 `triage-portal/start.sh` and `start-lab.sh` run `db/start-db.sh` for you.
-Default connection (override with environment variables):
+**No password is hardcoded.** The first `db/start-db.sh` generates random secrets into `.db/credentials.env`
+(mode 600, git-ignored): the database passwords, the shared auto-fix token and the two first-start administrator
+passwords. The launch scripts load that file. The apps refuse to start without `MYSQL_PASSWORD`.
 
 ```
-MYSQL_HOST=127.0.0.1  MYSQL_PORT=3307  MYSQL_USER=okami  MYSQL_PASSWORD=okami_lab_pw
+MYSQL_HOST=127.0.0.1  MYSQL_PORT=3307  MYSQL_USER=okami  MYSQL_PASSWORD=<generated>
 MYSQL_DATABASE=okami_crm   (CRM)   |   okami_triage   (triage)
-LAB_RO_USER=okami_labro  LAB_RO_PASSWORD=okami_labro_pw    (read-only account for the injection lab)
+LAB_RO_USER=okami_labro  LAB_RO_PASSWORD=<generated>    (read-only account for the injection lab)
 ```
 
-Change the lab passwords for anything beyond a laptop: set `OKAMI_DB_PASSWORD` / `OKAMI_DB_RO_PASSWORD` before
-the first `db/start-db.sh`, and the same values as `MYSQL_PASSWORD` / `LAB_RO_PASSWORD` for the apps.
+To rotate everything, stop the apps, delete `.db/credentials.env` and run `db/start-db.sh` again (the accounts are
+re-keyed). To choose your own, set `OKAMI_DB_PASSWORD` / `OKAMI_DB_RO_PASSWORD` before the first run.
 
 ## Use another MySQL or MariaDB server
 
-Create the databases and accounts with `db/init.sql` (as an admin), then point the apps at it with `MYSQL_*`:
+Create the databases and accounts with `db/init.sql` (as an admin) after replacing its two `__..._PASSWORD__` placeholders with strong random passwords, then point the apps at it with `MYSQL_*`:
 
 ```sh
-mysql -u root -p < db/init.sql
+sed -e "s/__APP_PASSWORD__/$(openssl rand -hex 16)/" -e "s/__RO_PASSWORD__/$(openssl rand -hex 16)/" db/init.sql > /tmp/init.sql   # note the two passwords
+mysql -u root -p < /tmp/init.sql
 MYSQL_HOST=db.example MYSQL_PORT=3306 node backend/server.js
 ```
 

@@ -113,6 +113,7 @@ export const TriageHomeView: React.FC<Props> = ({ onNavigate }) => {
       >
         {statTile('My reports', stats.myReports, C.text)}
         {statTile('Points earned', stats.myPoints, C.brand)}
+        {!me.isAnalyst && statTile('Out-of-scope strikes', `${stats.strikes} / ${stats.strikeLimit}`, stats.strikes > 0 ? '#8a0a1f' : C.muted)}
         {me.isAnalyst ? statTile('Queue depth', stats.queueDepth, C.amber) : null}
         {statTile('Total in system', stats.totalReports, C.blue)}
       </div>

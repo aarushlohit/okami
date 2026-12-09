@@ -10,7 +10,8 @@ export type NavView =
   | 'triage-hacktivity-report'
   | 'triage-leaderboard'
   | 'triage-profile'
-  | 'triage-guide';
+  | 'triage-guide'
+  | 'triage-admin';
 
 export interface NavParams {
   reportId?: string;
@@ -33,6 +34,7 @@ export const viewToPath = (view: NavView, p?: NavParams): string => {
     case 'triage-leaderboard': return '/leaderboard';
     case 'triage-profile': return p?.username ? `/u/${enc(p.username)}` : '/leaderboard';
     case 'triage-guide': return '/guide';
+    case 'triage-admin': return '/admin';
     default: return '/';
   }
 };
@@ -51,5 +53,6 @@ export const pathToView = (pathname: string): { view: NavView; params: NavParams
   if (p === '/leaderboard') return { view: 'triage-leaderboard', params: {} };
   if (p.startsWith('/u/')) return { view: 'triage-profile', params: { username: dec(p.slice(3)) } };
   if (p === '/guide') return { view: 'triage-guide', params: {} };
+  if (p === '/admin') return { view: 'triage-admin', params: {} };
   return { view: 'triage', params: {} };
 };

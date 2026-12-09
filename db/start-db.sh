@@ -11,9 +11,31 @@ SOCK="$DB_HOME/mariadb.sock"
 PIDF="$DB_HOME/mariadb.pid"
 LOG="$DB_HOME/mariadb.log"
 PORT="${OKAMI_DB_PORT:-3307}"
-APP_PW="${OKAMI_DB_PASSWORD:-okami_lab_pw}"
-RO_PW="${OKAMI_DB_RO_PASSWORD:-okami_labro_pw}"
 mkdir -p "$DB_HOME"
+
+# Secrets are generated once, here, and kept in a private file. Nothing is hardcoded:
+# the apps read this file (start-lab.sh and triage-portal/start.sh load it), or take the same
+# variables from the environment. Delete the file to rotate everything.
+CRED="$DB_HOME/credentials.env"
+rand() { head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+if [ ! -f "$CRED" ]; then
+  umask 077
+  cat > "$CRED" <<ENV
+# Generated $(date -u +%FT%TZ) by db/start-db.sh. Private to this machine. Do not commit.
+MYSQL_PASSWORD=$(rand)
+LAB_RO_PASSWORD=$(rand)
+LAB_FIX_TOKEN=$(rand)
+# First-start administrator accounts (change them in the apps afterwards if you like).
+TRIAGE_ADMIN_USERNAME=admin
+TRIAGE_ADMIN_PASSWORD=$(rand)
+ADMIN_EMAIL=admin@okami.ai
+ADMIN_PASSWORD=$(rand)
+ENV
+  echo "[db] created $CRED with random secrets"
+fi
+set -a; . "$CRED"; set +a
+APP_PW="${OKAMI_DB_PASSWORD:-$MYSQL_PASSWORD}"
+RO_PW="${OKAMI_DB_RO_PASSWORD:-$LAB_RO_PASSWORD}"
 
 if [ ! -d "$DATA/mysql" ]; then
   echo "[db] initialising a new MariaDB data directory in $DATA"
@@ -45,11 +67,15 @@ CREATE DATABASE IF NOT EXISTS okami_triage CHARACTER SET utf8mb4 COLLATE utf8mb4
 CREATE DATABASE IF NOT EXISTS okami_lab    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'okami'@'127.0.0.1' IDENTIFIED BY '$APP_PW';
 CREATE USER IF NOT EXISTS 'okami'@'localhost' IDENTIFIED BY '$APP_PW';
+ALTER USER 'okami'@'127.0.0.1' IDENTIFIED BY '$APP_PW';
+ALTER USER 'okami'@'localhost' IDENTIFIED BY '$APP_PW';
 GRANT ALL PRIVILEGES ON \`okami\_%\`.* TO 'okami'@'127.0.0.1';
 GRANT ALL PRIVILEGES ON \`okami\_%\`.* TO 'okami'@'localhost';
 -- The SQL-injection lab queries through a read-only account that can only see okami_lab.
 CREATE USER IF NOT EXISTS 'okami_labro'@'127.0.0.1' IDENTIFIED BY '$RO_PW';
 CREATE USER IF NOT EXISTS 'okami_labro'@'localhost' IDENTIFIED BY '$RO_PW';
+ALTER USER 'okami_labro'@'127.0.0.1' IDENTIFIED BY '$RO_PW';
+ALTER USER 'okami_labro'@'localhost' IDENTIFIED BY '$RO_PW';
 GRANT SELECT ON okami_lab.* TO 'okami_labro'@'127.0.0.1';
 GRANT SELECT ON okami_lab.* TO 'okami_labro'@'localhost';
 FLUSH PRIVILEGES;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { triageApi } from '../../api';
 import { TriageSeverity, ProgramSummary } from '../../types';
 import { MarkdownField } from '../../components/MarkdownField';
@@ -57,6 +57,11 @@ export const TriageSubmitView: React.FC<Props> = ({ onNavigate }) => {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  // The Submit button sits at the bottom of a long form; bring the message into view.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [error]);
 
   useEffect(() => {
     triageApi.programs().then((r) => r.success && r.data && setPrograms(r.data.programs));
@@ -159,11 +164,13 @@ export const TriageSubmitView: React.FC<Props> = ({ onNavigate }) => {
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)', gap: '1.25rem', alignItems: 'start' }}>
+      <div className="cols-main">
         {/* Form */}
         <div>
           {error && (
             <div
+              ref={errorRef}
+              role="alert"
               style={{
                 border: '1px solid #f6b9c0',
                 backgroundColor: '#fdeef0',
@@ -214,7 +221,7 @@ export const TriageSubmitView: React.FC<Props> = ({ onNavigate }) => {
               placeholder: 'Blind SQL injection in /api/v1/leads search allows full database read',
             })}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className="cols-even">
               <div style={{ marginBottom: '0.9rem' }}>
                 <label htmlFor="vrt" style={labelStyle}>
                   Vulnerability class
@@ -258,7 +265,7 @@ export const TriageSubmitView: React.FC<Props> = ({ onNavigate }) => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '0.75rem' }}>
+            <div className="cols-side">
               <div style={{ marginBottom: '0.9rem' }}>
                 <label htmlFor="atype" style={labelStyle}>
                   Asset type
@@ -278,7 +285,7 @@ export const TriageSubmitView: React.FC<Props> = ({ onNavigate }) => {
               </div>
               {field('aurl', 'Affected asset URL', assetUrl, setAssetUrl, {
                 required: true,
-                placeholder: 'http://localhost:3001/api/v1/leads',
+                placeholder: 'Full URL of the affected endpoint or page',
               })}
             </div>
           </section>

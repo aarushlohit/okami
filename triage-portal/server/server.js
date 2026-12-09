@@ -45,21 +45,37 @@ const jwtSecret = resolveSecret();
 const users = [];
 db.register('triageUsers', users);
 
+// First start only: create the administrator. Nobody else is pre-made; students sign up on the
+// site and the admin promotes analysts on the Users tab.
+//   TRIAGE_ADMIN_USERNAME   default "admin"
+//   TRIAGE_ADMIN_PASSWORD   if unset, a random one is generated and printed ONCE below
 function seedUsers() {
   if (users.length) return;
-  const mk = (id, email, password, firstName, lastName, role) => ({
-    id, email, firstName, lastName, role,
+  const name = String(process.env.TRIAGE_ADMIN_USERNAME || 'admin').trim().toLowerCase();
+  if (!USERNAME_RE.test(name)) throw new Error('TRIAGE_ADMIN_USERNAME must be 3-30 chars (a-z, 0-9, . _ -)');
+  let password = process.env.TRIAGE_ADMIN_PASSWORD || '';
+  const generated = !password;
+  if (generated) password = crypto.randomBytes(12).toString('base64url');
+  if (password.length < 8) throw new Error('TRIAGE_ADMIN_PASSWORD must be at least 8 characters');
+  users.push({
+    id: '1', email: `${name}@${DOMAIN}`, firstName: 'Triage', lastName: 'Admin', role: 'super_admin',
     passwordHash: bcrypt.hashSync(password, 10),
     createdAt: new Date().toISOString(),
   });
-  users.push(
-    mk('1', 'admin@okami.ai', process.env.TRIAGE_ADMIN_PASSWORD || 'admin123', 'Triage', 'Admin', 'super_admin'),
-    mk('2', 'analyst@okami.ai', process.env.TRIAGE_ANALYST_PASSWORD || 'analyst123', 'Triage', 'Analyst', 'analyst'),
-    mk('3', 'student@okami.ai', process.env.TRIAGE_STUDENT_PASSWORD || 'student123', 'Demo', 'Student', 'student')
-  );
   db.invalidateAll();
+  if (generated) {
+    console.log('[triage] ----------------------------------------------------------');
+    console.log(`[triage] First start: administrator created.`);
+    console.log(`[triage]   username: ${name}`);
+    console.log(`[triage]   password: ${password}`);
+    console.log('[triage] Shown once. Set TRIAGE_ADMIN_PASSWORD to choose your own.');
+    console.log('[triage] ----------------------------------------------------------');
+  } else {
+    console.log(`[triage] First start: administrator "${name}" created from TRIAGE_ADMIN_PASSWORD.`);
+  }
 }
 
+const BANNED_MSG = 'This account is banned after repeated out-of-scope reports. Ask an admin to unban it.';
 const publicUser = (u) => ({ id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role });
 const fail = (res, status, code, message) => res.status(status).json({ success: false, error: { code, message } });
 
@@ -71,6 +87,7 @@ function authenticate(req, res, next) {
     const d = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
     const user = users.find((u) => u.id === d.id);
     if (!user) return fail(res, 401, 'INVALID_TOKEN', 'Invalid or expired token');
+    if (user.banned) return fail(res, 403, 'ACCOUNT_BANNED', BANNED_MSG);
     // Role comes from the server-side record, never from the token alone.
     req.user = { id: user.id, email: user.email, role: user.role };
     next();
@@ -131,7 +148,8 @@ app.post('/api/v1/auth/login', authLimiter, (req, res) => {
   // Compare against a dummy hash when the user is unknown to keep timing similar.
   const hash = user ? user.passwordHash : '$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinv';
   const okPw = bcrypt.compareSync(password, hash);
-  if (!user || !okPw) return fail(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  if (!user || !okPw) return fail(res, 401, 'INVALID_CREDENTIALS', 'Invalid username or password');
+  if (user.banned) return fail(res, 403, 'ACCOUNT_BANNED', BANNED_MSG);
   const token = jwt.sign({ id: user.id }, jwtSecret, { algorithm: 'HS256', expiresIn: TOKEN_TTL });
   res.json({ success: true, data: { token, user: publicUser(user) } });
 });
@@ -167,10 +185,10 @@ app.get('/api/v1/auth/me', authenticate, (req, res) => {
 
 installTriage(app, { authenticate, authorize, users });
 
-// Demo maintenance: restore seeded reports (admin only).
+// Maintenance: wipe all reports, comments and audit entries (admin only). Accounts stay.
 const triageMod = require('./triage');
 app.post('/api/v1/admin/triage/reset', authenticate, authorize(['super_admin']), (req, res) => {
-  res.json({ success: true, data: { message: 'Triage demo data restored', ...triageMod.resetToSeed() } });
+  res.json({ success: true, data: { message: 'All reports, comments and audit entries cleared', ...triageMod.resetData() } });
 });
 
 app.use((req, res) => fail(res, 404, 'NOT_FOUND', 'Route not found'));
@@ -188,8 +206,7 @@ async function main() {
   const where = await db.init();
   console.log(`[triage] database: MySQL ${where} (persistent)`);
   seedUsers();
-  triageMod.ensureSeed();
-  await db.flush();
+    await db.flush();
   db.startSync();
   const server = app.listen(PORT, () => console.log(`[triage] Blue Moon Crowd Triage API on http://localhost:${PORT}`));
   const bye = () => { db.stop().finally(() => server.close(() => process.exit(0))); };

@@ -35,6 +35,11 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     setToken(null);
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
+  // A banned account is signed out wherever it is; the login page explains why.
+  if (res.status === 403 && json && json.error && json.error.code === 'ACCOUNT_BANNED') {
+    setToken(null);
+    window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: json.error.message }));
+  }
   if (!res.ok) {
     return json && json.error ? json : { success: false, error: { code: `HTTP_${res.status}`, message: `Request failed (HTTP ${res.status}).` } };
   }
@@ -103,10 +108,15 @@ export const triageApi = {
   },
 
   decide: (id: string, input: import('./types').TriageDecisionInput) =>
-    request<{ report: import('./types').TriageReport }>(`/api/v1/triage/queue/${id}/decide`, {
+    request<import('./types').TriageDecisionResult>(`/api/v1/triage/queue/${id}/decide`, {
       method: 'POST',
       body: JSON.stringify(input),
     }),
+
+  adminUsers: () => request<{ users: import('./types').AdminUserRow[]; strikeLimit: number }>('/api/v1/triage/admin/users'),
+  setRole: (id: string, role: 'analyst' | 'student') =>
+    request<{ id: string; role: string }>(`/api/v1/triage/admin/users/${encodeURIComponent(id)}/role`, { method: 'POST', body: JSON.stringify({ role }) }),
+  unbanUser: (id: string) => request<{ id: string; banned: boolean }>(`/api/v1/triage/admin/users/${encodeURIComponent(id)}/unban`, { method: 'POST' }),
 
   uploadImage: (file: Blob) =>
     request<{ id: string; url: string; markdown: string }>('/api/v1/triage/attachments', {

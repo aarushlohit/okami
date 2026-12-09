@@ -32,12 +32,10 @@ Check it is up: `curl http://localhost:3001/api/v1/health`.
 
 Sign in with just a username: `admin` becomes `admin@okami.ai`. Other email domains are refused at signup.
 
-| Username | Password | Role |
-|---|---|---|
-| `admin` | `admin123` | super admin |
-| `student` | `student123` | student |
-
-Anyone can register from the sign-in screen.
+No account is pre-made except the administrator, who is created on first start from `ADMIN_EMAIL` and
+`ADMIN_PASSWORD`. If no password is set, a random one is generated and printed once in the server log
+(`start-lab.sh` and `deploy/up.sh` set it for you and show where it is stored). Students register from the
+sign-in screen.
 
 ## What students can find
 
@@ -93,10 +91,11 @@ The lab token is sent as `X-Lab-Token` and must match `LAB_FIX_TOKEN` on both se
 |---|---|---|
 | `PORT` | `3001` | API port |
 | `MYSQL_HOST`, `MYSQL_PORT` | `127.0.0.1`, `3307` | database server (see [db/README.md](../db/README.md)) |
-| `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` | `okami`, `okami_lab_pw`, `okami_crm` | database account |
+| `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` | `okami`, **required**, `okami_crm` | database account (no default password) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `admin`, random | first-start administrator |
 | `DB_DRIVER` | `mysql` | `mysql`, `sqlite` or `mongo`, chosen explicitly. There is no fallback and no in-memory mode. |
 | `JWT_SECRET` | weak on purpose | token signing secret |
-| `LAB_FIX_TOKEN` | `okami-lab-fix-token` | shared with the triage API for auto-fix |
+| `LAB_FIX_TOKEN` | none (fix API needs a signed-in admin) | shared with the triage API for auto-fix |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001` | CORS origins |
 
 `backend/lab.env` contains **fake** keys planted for the path-traversal exercise. Nothing in it is a real credential.

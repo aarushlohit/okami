@@ -6,6 +6,10 @@ import subprocess
 import urllib.request
 import urllib.error
 
+TEST_PW = os.environ["TEST_PASSWORD"]
+ADMIN_USER = os.environ.get("TRIAGE_ADMIN_USERNAME", "admin")
+ADMIN_PW = os.environ["TRIAGE_ADMIN_PW"]
+
 BASE = os.environ.get("TRIAGE_API", "http://localhost:3002")
 
 
@@ -51,8 +55,9 @@ print("=" * 70)
 print("E2E LIFECYCLE")
 print("=" * 70)
 
-student = login("student@okami.ai", "student123")
-admin = login("admin@okami.ai", os.environ.get("TRIAGE_ADMIN_PW", "admin123"))
+student = login("student@okami.ai", TEST_PW)
+STUDENT_ID = req("GET", "/api/v1/auth/me", token=student)[1]["data"]["user"]["id"]  # the real id, nothing is seeded
+admin = login(ADMIN_USER, ADMIN_PW)
 
 # Baseline so the point assertions are relative, not absolute — the DB
 # persists across runs and earlier suites already award points.
@@ -104,7 +109,7 @@ r = d.get("data", {}).get("report", {})
 check("patch accepted on draft", st == 200, f"got {st}")
 check("points still 0", r.get("points") == 0, str(r.get("points")))
 check("status still DRAFT", r.get("status") == "DRAFT", str(r.get("status")))
-check("reporterId unchanged", r.get("reporterId") == "3", str(r.get("reporterId")))
+check("reporterId unchanged", r.get("reporterId") == STUDENT_ID, str(r.get("reporterId")))
 check("ratedSeverity still null", r.get("ratedSeverity") is None, str(r.get("ratedSeverity")))
 
 print("\n[4] Analyst triages -> RESOLVED / critical")
@@ -133,7 +138,7 @@ check("post-triage edit -> 409", st == 409, f"got {st}")
 print("\n[7] Leaderboard")
 st, d = req("GET", "/api/v1/triage/leaderboard", token=student)
 lb = d.get("data", {}).get("leaderboard", [])
-row = next((x for x in lb if x.get("reporterId") == "3"), None)
+row = next((x for x in lb if x.get("reporterId") == STUDENT_ID), None)
 check("student appears on leaderboard", row is not None, str(lb))
 if row:
     check("points at least baseline + 100", row.get("points", 0) >= baseline_points + 100,

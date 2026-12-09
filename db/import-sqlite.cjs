@@ -19,7 +19,7 @@ if (!file || !fs.existsSync(file)) { console.error('usage: import-sqlite.cjs <sq
   const src = new DatabaseSync(file, { readOnly: true });
   const pool = mysql.createPool({
     host: process.env.MYSQL_HOST || '127.0.0.1', port: Number(process.env.MYSQL_PORT || 3307),
-    user: process.env.MYSQL_USER || 'okami', password: process.env.MYSQL_PASSWORD || 'okami_lab_pw',
+    user: process.env.MYSQL_USER || 'okami', password: process.env.MYSQL_PASSWORD,
     database: process.env.MYSQL_DATABASE, charset: 'utf8mb4',
   });
   if (!process.env.MYSQL_DATABASE) { console.error('set MYSQL_DATABASE'); process.exit(1); }

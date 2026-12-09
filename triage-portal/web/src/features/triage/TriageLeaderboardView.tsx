@@ -33,7 +33,7 @@ export const TriageLeaderboardView: React.FC<Props> = ({ onNavigate }) => {
         <div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.text, margin: 0 }}>Leaderboard</h1>
           <p style={{ color: C.muted, fontSize: '0.9rem', margin: '0.4rem 0 0', maxWidth: '640px', lineHeight: 1.6 }}>
-            Points come only from accepted, in-scope reports at the analyst-rated severity. Select a name to see that researcher’s profile.
+            Points come from accepted, in-scope reports at the analyst-rated severity. Each out-of-scope report takes one away. Select a name to see that researcher’s profile.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>

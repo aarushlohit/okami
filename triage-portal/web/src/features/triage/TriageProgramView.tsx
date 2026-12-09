@@ -96,8 +96,8 @@ export const TriageProgramView: React.FC<Props> = ({ programId = 'bluemoon-crm',
       {tab === 'scope' && (
         <>
           <ScopeList title="In scope" label="Reports here can earn points" items={p.inScope} tone="in" />
-          <ScopeList title="Out of scope" label="Reports here earn nothing" items={p.outOfScope} tone="out" />
-          <p style={hintStyle}>An analyst marks each report In scope or Out of scope when they triage it. Out-of-scope reports score zero.</p>
+          <ScopeList title="Out of scope" label="Reports here cost you a point" items={p.outOfScope} tone="out" />
+          <p style={hintStyle}>An analyst marks each report In scope or Out of scope when they triage it. Each out-of-scope report costs 1 point, and five of them ban your account until an admin restores it.</p>
         </>
       )}
 

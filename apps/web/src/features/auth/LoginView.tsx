@@ -10,8 +10,8 @@ interface LoginViewProps {
 
 export const LoginView: React.FC<LoginViewProps> = ({ onNavigate }) => {
   const { login } = useAuth();
-  const [email, setEmail] = useState('admin@okami.ai');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -30,12 +30,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onNavigate }) => {
     } else if (onNavigate) {
       onNavigate('dashboard');
     }
-  };
-
-  const setPreset = (presetEmail: string, presetPass: string) => {
-    setEmail(presetEmail);
-    setPassword(presetPass);
-    setError(null);
   };
 
   return (
@@ -436,49 +430,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onNavigate }) => {
                 <span>→</span>
               </button>
 
-              {/* OR Divider */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  margin: '0.2rem 0',
-                }}
-              >
-                <div style={{ flex: 1, height: '1px', backgroundColor: '#e2e8f0' }} />
-                <span style={{ fontSize: '0.6875rem', color: '#94a3b8', fontWeight: 600 }}>OR</span>
-                <div style={{ flex: 1, height: '1px', backgroundColor: '#e2e8f0' }} />
-              </div>
-
-              {/* Google Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('admin@acme.local');
-                  setPassword('Admin123!@#');
-                }}
-                style={{
-                  backgroundColor: '#ffffff',
-                  color: '#334155',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '9999px',
-                  padding: '0.55rem 1rem',
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  transition: 'all 150ms ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
-              >
-                <span style={{ fontWeight: 700, color: '#4285F4' }}>G</span>
-                <span>Continue with Google</span>
-              </button>
-
               {/* Don't have an account? Create a workspace */}
               {onNavigate && (
                 <div
@@ -510,50 +461,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onNavigate }) => {
             </form>
           </div>
 
-          {/* Discrete Evaluator Quick-Fills */}
-          <div
-            style={{
-              marginTop: '1.25rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexWrap: 'wrap',
-              gap: '0.45rem',
-              maxWidth: '380px',
-            }}
-          >
-            {[
-              { label: 'Admin', email: 'admin@okami.ai', pass: 'admin123' },
-              { label: 'Student', email: 'student@okami.ai', pass: 'student123' },
-            ].map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => setPreset(preset.email, preset.pass)}
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                  backdropFilter: 'blur(8px)',
-                  WebkitBackdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(255, 255, 255, 0.25)',
-                  borderRadius: '9999px',
-                  color: '#ffffff',
-                  fontSize: '0.6875rem',
-                  fontWeight: 500,
-                  padding: '0.2rem 0.65rem',
-                  cursor: 'pointer',
-                  transition: 'all 150ms ease',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.25)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)';
-                }}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Far Right Background Text matching mockup */}

@@ -107,8 +107,8 @@ export const TriageReportDetailView: React.FC<Props> = ({ reportId, onNavigate }
             {scopeBadge(report.scope)}
             {report.published && <Badge variant="primary">In Hacktivity</Badge>}
             {severityBadge(report.ratedSeverity || report.claimedSeverity)}
-            {report.ratedSeverity && (
-              <Badge variant="default">rated from {report.claimedSeverity}</Badge>
+            {report.ratedSeverity && report.ratedSeverity !== report.claimedSeverity && (
+              <Badge variant="default">claimed {report.claimedSeverity}</Badge>
             )}
             <Badge variant="success">{report.points} pts</Badge>
           </div>
@@ -130,7 +130,7 @@ export const TriageReportDetailView: React.FC<Props> = ({ reportId, onNavigate }
       {isAnalyst && (
         <section style={{ ...cardStyle, marginBottom: '1.25rem', borderColor: C.text }}>
           <h2 style={{ fontSize: '1.1rem', color: C.text, marginTop: 0, marginBottom: '0.9rem' }}>Analyst controls</h2>
-          <AdminPanel key={report.id + report.status + String(report.published)} report={report} onSaved={(r) => setReport(r)} />
+          <AdminPanel key={report.id} report={report} onSaved={(r) => setReport(r)} />
         </section>
       )}
 
@@ -141,7 +141,7 @@ export const TriageReportDetailView: React.FC<Props> = ({ reportId, onNavigate }
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)', gap: '1.25rem', alignItems: 'start' }}>
+      <div className="cols-main">
         <div>
           <section style={{ ...cardStyle, marginBottom: '1rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', fontSize: '0.8125rem' }}>
@@ -238,7 +238,7 @@ export const TriageReportDetailView: React.FC<Props> = ({ reportId, onNavigate }
                 >
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.3rem' }}>
                     <Badge variant={c.authorRole === 'super_admin' || c.authorRole === 'analyst' ? 'success' : 'default'}>
-                      {c.authorRole}
+                      {c.authorRole === 'super_admin' || c.authorRole === 'analyst' ? 'Analyst' : 'Reporter'}
                     </Badge>
                     <span style={{ fontSize: '0.7rem', color: C.faint }}>{formatDate(c.createdAt)}</span>
                   </div>

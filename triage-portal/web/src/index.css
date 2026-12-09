@@ -173,7 +173,7 @@ a { color: inherit; }
 /* ---------- signed-in app ---------- */
 .app-top { background: var(--paper); border-bottom: 2px solid var(--ink); position: sticky; top: 0; z-index: 40; }
 .app-top .row { display: flex; align-items: center; gap: 2rem; height: 62px; padding: 0 1.75rem; }
-.app-tabs { display: flex; gap: .2rem; flex: 1; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
+.app-tabs { min-width: 0; display: flex; gap: .2rem; flex: 1; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
 .app-tabs button { background: none; border: 0; border-bottom: 4px solid transparent; margin-bottom: -2px; padding: 0 .9rem; font-size: .95rem; font-weight: 500; color: var(--ink2); white-space: nowrap; }
 .app-tabs button:hover { color: var(--ink); }
 .app-tabs button.on { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
@@ -198,6 +198,20 @@ a { color: inherit; }
   .brand em { display: none; }
   .top .acts .link { display: none; }
   .hero { padding-top: 2.5rem; }
+}
+/* form and detail layouts */
+.cols-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 1.25rem; align-items: start; }
+.cols-even { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.cols-side { display: grid; grid-template-columns: 1fr 2fr; gap: .75rem; }
+/* Nine tabs do not fit beside the brand and user menu on a laptop: give them their own row. */
+@media (max-width: 1360px) {
+  .app-top .row { flex-wrap: wrap; height: auto; gap: 0 1rem; padding: .55rem 1.25rem 0; }
+  .app-top .row > :first-child { flex: 1; }
+  .app-tabs { order: 3; flex: 1 1 100%; min-height: 46px; }
+}
+@media (max-width: 760px) {
+  .cols-main, .cols-even, .cols-side { grid-template-columns: minmax(0, 1fr); }
+  .app-top .row { padding: .55rem 1rem 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

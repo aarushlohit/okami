@@ -16,9 +16,13 @@ import urllib.parse
 import urllib.request
 import urllib.error
 
+TEST_PW = os.environ["TEST_PASSWORD"]
+ADMIN_USER = os.environ.get("TRIAGE_ADMIN_USERNAME", "admin")
+ADMIN_PW = os.environ["TRIAGE_ADMIN_PW"]
+
 TRI = os.environ.get("TRIAGE_API", "http://localhost:3002")
 CRM = os.environ.get("CRM_API", "http://localhost:3001")
-LAB_TOKEN = os.environ.get("LAB_FIX_TOKEN", "okami-lab-fix-token")
+LAB_TOKEN = os.environ["LAB_FIX_TOKEN"]
 passed = failed = 0
 
 
@@ -94,9 +98,9 @@ try:
 except Exception as e:  # noqa: BLE001
     sys.exit(f"Both servers must be running: {e}")
 
-student = login(TRI, "student", "student123")
-admin = login(TRI, "admin", os.environ.get("TRIAGE_ADMIN_PW", "admin123"))
-crm_student = login(CRM, "student", "student123")
+student = login(TRI, "student", TEST_PW)
+admin = login(TRI, ADMIN_USER, ADMIN_PW)
+crm_student = login(CRM, os.environ["CRM_TEST_USER"], TEST_PW)
 call(CRM, "POST", "/api/v1/admin/fixes/reset", headers={"X-Lab-Token": LAB_TOKEN})
 
 
@@ -123,7 +127,7 @@ check("unknown program -> 404", st == 404)
 # ------------------------------------------------------------ labels, scope, points
 print("\n[2] Admin labels, scope and points")
 st, d = tri("GET", "/leaderboard", student)
-P0 = next(r["points"] for r in d["data"]["leaderboard"] if r["username"] == "student")
+P0 = next((r["points"] for r in d["data"]["leaderboard"] if r["username"] == "student"), 0)
 rid = file_report(student, "injection-xss", "Cross-Site Scripting",
                   "Stored XSS in ticket description runs script for the next viewer")
 for label in ["TRIAGE_IN_PROGRESS", "NEEDS_MORE_INFO", "TRIAGED", "RESOLVED", "CLOSED"]:
@@ -134,14 +138,14 @@ r = d["data"]["report"]
 check("in scope label stored", r["scope"] == "in_scope")
 check("points awarded at rated severity (25)", r["points"] == 25, str(r["points"]))
 st, d = tri("POST", f"/queue/{rid}/decide", admin, {"action": "RESOLVED", "scope": "out_of_scope"})
-check("out of scope earns 0 points", d["data"]["report"]["points"] == 0 and d["data"]["report"]["scope"] == "out_of_scope")
+check("out of scope costs 1 point", d["data"]["report"]["points"] == -1 and d["data"]["report"]["scope"] == "out_of_scope")
 st, d = tri("POST", f"/queue/{rid}/decide", admin, {"action": "RESOLVED", "scope": "bogus"})
 check("invalid scope rejected -> 400", st == 400)
 st, d = tri("POST", f"/queue/{rid}/decide", student, {"action": "RESOLVED"})
 check("student cannot set labels -> 403", st == 403)
 st, d = tri("GET", "/leaderboard", student)
-p_now = next(r["points"] for r in d["data"]["leaderboard"] if r["username"] == "student")
-check("out-of-scope report adds nothing to standings", p_now == P0, f"before={P0} now={p_now}")
+p_now = next((r["points"] for r in d["data"]["leaderboard"] if r["username"] == "student"), 0)
+check("out-of-scope report takes 1 point off the standings", p_now == P0 - 1, f"before={P0} now={p_now}")
 
 # ------------------------------------------------------------ closed + publish
 print("\n[3] Close and publish to Hacktivity")

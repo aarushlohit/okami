@@ -20,7 +20,7 @@ const TriageTag: React.FC = () => {
   }, [reduce]);
 
   return (
-    <div className="tagwrap" role="img" aria-label="A paper triage tag for a critical report, stamped Resolved with 100 points awarded">
+    <div className="tagwrap" role="img" aria-label="An example paper triage tag for a critical report, stamped Resolved with 100 points awarded">
       <svg className="string" viewBox="0 0 120 70" aria-hidden="true">
         <path d="M30 70 C 28 40, 6 30, 14 12 C 22 -2, 52 6, 44 26 C 40 38, 36 52, 32 62" fill="none" stroke="var(--ink)" strokeWidth="2.4" strokeLinecap="round" filter="url(#wob)" />
       </svg>
@@ -28,12 +28,12 @@ const TriageTag: React.FC = () => {
         <span className="hole" />
         <div className="band">
           <b>Critical</b>
-          <small>Tag 2041</small>
+          <small>Example tag</small>
         </div>
         <div className="body">
           <h3>SQL injection in leads search allows full database read</h3>
           <div className="field"><span>Asset</span><b>/api/v1/leads</b></div>
-          <div className="field"><span>Filed by</span><b>st***, student</b></div>
+          <div className="field"><span>Filed by</span><b>a student</b></div>
           <div className="field"><span>Claimed</span><b>Critical</b></div>
           <div className="field"><span>Analyst rated</span><span className="pen">critical, agreed</span></div>
           <div className="field"><span>Quality</span><b>6 of 6 checks</b></div>
@@ -94,7 +94,7 @@ export const Landing: React.FC<Props> = ({ go }) => {
     steps: '1. Log in as any student\n2. Request /leads?search=zzz%27%20OR%201=1%20--\n3. Every lead comes back instead of none.',
     impact: 'Any logged-in user can read whole tables, including the password column for every account.',
     remediation: 'Use parameterised queries and never build SQL out of request values.',
-    assetUrl: 'http://localhost:3001/api/v1/leads',
+    assetUrl: 'https://lab.example/api/v1/leads',
   });
 
   return (

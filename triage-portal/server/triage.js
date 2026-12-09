@@ -69,6 +69,10 @@ const ACCEPTED = ['TRIAGED', 'RESOLVED', 'CLOSED', 'INFORMATIVE'];
 const HOF_STATUSES = ['TRIAGED', 'RESOLVED', 'CLOSED'];
 const SCOPES = ['in_scope', 'out_of_scope', 'unassigned'];
 
+// Where students reach the lab (shown on the Programs page). Set these to the real addresses.
+const CRM_API_PUBLIC_URL = (process.env.CRM_API_PUBLIC_URL || 'http://localhost:3001').replace(/\/$/, '');
+const CRM_WEB_PUBLIC_URL = (process.env.CRM_WEB_PUBLIC_URL || 'http://localhost:3000').replace(/\/$/, '');
+
 // There is exactly one program: the Bluemoon CRM lab.
 const PROGRAM_ID = 'bluemoon-crm';
 const PROGRAM = {
@@ -78,8 +82,8 @@ const PROGRAM = {
   description:
     'A deliberately vulnerable customer relationship manager with leads, contacts, companies, deals, tickets and an AI assistant. Every report you file here is about this one target.',
   inScope: [
-    { asset: 'http://localhost:3001/api/v1/*', note: 'The CRM REST API, every route.' },
-    { asset: 'http://localhost:3000', note: 'The CRM web application.' },
+    { asset: `${CRM_API_PUBLIC_URL}/api/v1/*`, note: 'The CRM REST API, every route.' },
+    { asset: CRM_WEB_PUBLIC_URL, note: 'The CRM web application.' },
     { asset: 'AI assistant endpoints (/api/v1/ai/*)', note: 'Prompt injection and data exposure.' },
     { asset: 'Authentication and sessions', note: 'Signup, login, tokens and roles.' },
   ],
@@ -229,7 +233,7 @@ const FIX_MAP = {
   'logic-business': ['mass'],
 };
 const CRM_URL = (process.env.CRM_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
-const LAB_FIX_TOKEN = process.env.LAB_FIX_TOKEN || 'okami-lab-fix-token';
+const LAB_FIX_TOKEN = process.env.LAB_FIX_TOKEN || ''; // shared with the CRM; unset = auto-fix is off
 
 let usersRef = [];
 // Username and display name for a reporter id (falls back to the email).
@@ -523,16 +527,48 @@ function countsForStandings(r) {
   return ACCEPTED.includes(r.status) && (r.scope || 'unassigned') !== 'out_of_scope';
 }
 
+// Out-of-scope reports cost the reporter a point each. Enough of them bans the account
+// until an admin restores it.
+const OUT_OF_SCOPE_PENALTY = 1;
+const STRIKE_LIMIT = Math.max(1, Number(process.env.TRIAGE_STRIKE_LIMIT || 5));
+const isPenalty = (r) => (r.scope || 'unassigned') === 'out_of_scope';
+// Reports that move a reporter's score: accepted in-scope ones (+) and out-of-scope ones (-).
+const scoring = (r) => countsForStandings(r) || isPenalty(r);
+const sumPoints = (list) => list.filter(scoring).reduce((n, r) => n + (r.points || 0), 0);
+
+// Out-of-scope reports since the account was last restored.
+function strikesFor(userId) {
+  const base = (usersRef.find((u) => u.id === userId) || {}).strikeBase || 0;
+  return Math.max(0, reports.filter((r) => r.reporterId === userId && isPenalty(r)).length - base);
+}
+
+// Called after every decision: bans a reporter who has reached the limit. True when the reporter is banned.
+function enforceStrikes(userId, actor, reportId) {
+  const user = usersRef.find((u) => u.id === userId);
+  if (!user || user.role !== 'student') return false;
+  if (user.banned) return true;
+  const n = strikesFor(userId);
+  if (n < STRIKE_LIMIT) return false;
+  user.banned = true;
+  user.bannedAt = new Date().toISOString();
+  user.banReason = `${n} out-of-scope reports`;
+  audit(actor, 'USER_BANNED', reportId, `${user.email}: ${user.banReason}`);
+  db.invalidateAll();
+  return true;
+}
+
 // Standings: one row per reporter, built from accepted in-scope reports.
 function buildStandings() {
   const tally = new Map();
   for (const r of reports) {
-    if (!countsForStandings(r)) continue;
+    if (!scoring(r)) continue;
     const w = who(r.reporterId, r.reporterEmail);
     const e = tally.get(r.reporterId) || { reporterId: r.reporterId, username: w.username, name: w.name, points: 0, accepted: 0, reports: [] };
     e.points += r.points || 0;
-    e.accepted += 1;
-    e.reports.push(r);
+    if (countsForStandings(r)) {
+      e.accepted += 1;
+      e.reports.push(r);
+    }
     tally.set(r.reporterId, e);
   }
   return Array.from(tally.values()).sort((a, b) => b.points - a.points || a.username.localeCompare(b.username));
@@ -548,6 +584,9 @@ function topSeverity(list) {
 async function applyCrmFix(report) {
   const fixIds = FIX_MAP[report.vrtId];
   const at = new Date().toISOString();
+  if (fixIds && !LAB_FIX_TOKEN) {
+    return { status: 'failed', fixes: fixIds, at, message: 'Auto-fix is not configured (LAB_FIX_TOKEN is not set on the triage server).' };
+  }
   if (!fixIds) {
     return { status: 'unmapped', fixes: [], at, message: 'No automatic fix exists for this vulnerability class.' };
   }
@@ -639,6 +678,8 @@ module.exports = function installTriage(app, deps) {
       email: req.user.email,
       role: req.user.role,
       isAnalyst: isAnalyst(req.user),
+      strikes: strikesFor(req.user.id),
+      strikeLimit: STRIKE_LIMIT,
       permissions: isAnalyst(req.user)
         ? ['reports:read:all', 'reports:triage', 'reports:decide', 'audit:read']
         : ['reports:create', 'reports:read:own', 'reports:comment:own'],
@@ -656,9 +697,9 @@ module.exports = function installTriage(app, deps) {
     const analyst = isAnalyst(req.user);
     const payload = {
       myReports: mine.length,
-      myPoints: mine
-        .filter(countsForStandings)
-        .reduce((sum, r) => sum + (r.points || 0), 0),
+      myPoints: sumPoints(mine),
+      strikes: strikesFor(req.user.id),
+      strikeLimit: STRIKE_LIMIT,
       byStatus,
       queueDepth: analyst ? reports.filter((r) => r.status === 'SUBMITTED').length : 0,
       totalReports: reports.length,
@@ -1078,10 +1119,14 @@ module.exports = function installTriage(app, deps) {
 
       // Points only exist for accepted, in-scope reports. Rejections and
       // out-of-scope reports earn nothing, whatever severity was rated.
-      if (['DUPLICATE', 'NOT_APPLICABLE'].includes(action) || report.scope === 'out_of_scope') {
+      if (report.scope === 'out_of_scope') {
+        report.points = -OUT_OF_SCOPE_PENALTY;
+      } else if (['DUPLICATE', 'NOT_APPLICABLE'].includes(action)) {
         report.points = 0;
       } else if (ACCEPTED.includes(action) && report.ratedSeverity) {
         report.points = SEVERITY_POINTS[report.ratedSeverity];
+      } else if ((report.points || 0) < 0) {
+        report.points = 0; // moved back in scope: the penalty is lifted
       }
 
       // Only a closed report can be published; moving it off Closed withdraws it.
@@ -1135,8 +1180,9 @@ module.exports = function installTriage(app, deps) {
       }
 
       audit(req.user, 'TRIAGE_DECISION', report.id, `${previous} -> ${action}${report.scope ? ` (${report.scope})` : ''}`);
+      const reporterBanned = enforceStrikes(report.reporterId, req.user, report.id);
 
-      return ok(res, { report: reportView(report) });
+      return ok(res, { report: reportView(report), reporterBanned, reporterStrikes: strikesFor(report.reporterId), strikeLimit: STRIKE_LIMIT });
     } catch (err) {
       return fail(res, err.status || 500, err.code || 'ERROR', err.message);
     }
@@ -1313,7 +1359,7 @@ module.exports = function installTriage(app, deps) {
         name: w.name,
         role: ANALYST_ROLES.includes(user.role) ? 'analyst' : 'reporter',
         joinedAt: user.createdAt || null,
-        points: accepted.reduce((n, r) => n + (r.points || 0), 0),
+        points: sumPoints(mine),
         rank: rankIdx === -1 ? null : rankIdx + 1,
         totalResearchers: standings.length,
         reportsFiled: mine.filter((r) => r.status !== 'DRAFT').length,
@@ -1353,6 +1399,58 @@ module.exports = function installTriage(app, deps) {
       })),
       total: rows.length,
     });
+  });
+
+  // ----------------------------------------------------------
+  // Admin: reporters, their strikes, and manual unban.
+  // ----------------------------------------------------------
+  router.get('/admin/users', authorize(['super_admin']), (req, res) => {
+    const rows = usersRef
+      .filter((u) => u.role !== 'super_admin')
+      .map((u) => {
+        const mine = reports.filter((r) => r.reporterId === u.id);
+        return {
+          id: u.id,
+          role: u.role,
+          username: String(u.email).split('@')[0],
+          name: `${u.firstName || ''} ${u.lastName || ''}`.trim(),
+          banned: !!u.banned,
+          bannedAt: u.bannedAt || null,
+          banReason: u.banReason || null,
+          strikes: strikesFor(u.id),
+          outOfScope: mine.filter(isPenalty).length,
+          reports: mine.filter((r) => r.status !== 'DRAFT').length,
+          points: sumPoints(mine),
+        };
+      })
+      .sort((a, b) => Number(b.banned) - Number(a.banned) || b.strikes - a.strikes || a.username.localeCompare(b.username));
+    ok(res, { users: rows, strikeLimit: STRIKE_LIMIT });
+  });
+
+  // Promote a reporter to analyst (or demote back). Admin accounts are never changed here.
+  router.post('/admin/users/:id/role', authorize(['super_admin']), (req, res) => {
+    const user = usersRef.find((u) => u.id === String(req.params.id));
+    if (!user || user.role === 'super_admin') return fail(res, 404, 'NOT_FOUND', 'User not found.');
+    const role = req.body && req.body.role;
+    if (!['analyst', 'student'].includes(role)) return fail(res, 400, 'VALIDATION_ERROR', 'role must be analyst or student');
+    if (user.role === role) return ok(res, { id: user.id, role });
+    user.role = role;
+    audit(req.user, 'USER_ROLE_CHANGED', null, `${user.email} -> ${role}`);
+    db.invalidateAll();
+    ok(res, { id: user.id, role });
+  });
+
+  router.post('/admin/users/:id/unban', authorize(['super_admin']), (req, res) => {
+    const user = usersRef.find((u) => u.id === String(req.params.id));
+    if (!user || user.role !== 'student') return fail(res, 404, 'NOT_FOUND', 'User not found.');
+    if (!user.banned) return fail(res, 409, 'NOT_BANNED', 'That account is not banned.');
+    user.banned = false;
+    user.unbannedAt = new Date().toISOString();
+    // Strikes start again from zero; the -1 point penalties on the old reports stay.
+    user.strikeBase = reports.filter((r) => r.reporterId === user.id && isPenalty(r)).length;
+    audit(req.user, 'USER_UNBANNED', null, user.email);
+    db.invalidateAll();
+    ok(res, { id: user.id, banned: false });
   });
 
   // ----------------------------------------------------------
@@ -1397,299 +1495,20 @@ module.exports = function installTriage(app, deps) {
   app.use('/api/v1/triage', router);
 };
 
-// ------------------------------------------------------------
-// Demo seed: a small, varied set of reports so the queue, the
-// report list and the leaderboard are meaningful on first load.
-// Only runs when the collection is empty (e.g. a fresh database).
-// ------------------------------------------------------------
-
-function seedRow(i, row) {
-  const created = new Date(Date.now() - (i + 1) * 3600000 * 6).toISOString();
-  const input = {
-    title: row.title,
-    description: row.description,
-    steps: row.steps,
-    impact: row.impact,
-    remediation: row.remediation,
-    assetUrl: row.assetUrl,
-  };
-  const quality = scoreReport(input);
-
-  return {
-    id: `rpt_seed${String(i + 1).padStart(3, '0')}`,
-    reporterId: row.reporterId,
-    reporterEmail: row.reporterEmail,
-    title: row.title,
-    vrtId: row.vrtId,
-    vrtName: row.vrtName,
-    claimedSeverity: row.claimedSeverity,
-    ratedSeverity: row.ratedSeverity || null,
-    points: row.points || 0,
-    status: row.status,
-    scope: row.scope || 'unassigned',
-    published: !!row.published,
-    publishedAt: row.published ? created : null,
-    assetUrl: row.assetUrl,
-    assetType: row.assetType,
-    description: row.description,
-    steps: row.steps,
-    impact: row.impact,
-    remediation: row.remediation,
-    qualityScore: quality.score,
-    quality,
-    createdAt: created,
-    updatedAt: created,
-    submittedAt: created,
-    timeline: [
-      { at: created, by: row.reporterId, action: 'SUBMITTED', note: '' },
-    ],
-  };
-}
-
-function ensureSeed() {
-  if (reports.length > 0) return false;
-
-  const rows = [
-    {
-      reporterId: '3',
-      reporterEmail: 'student@okami.ai',
-      title: 'SQL injection in leads search allows full database read',
-      vrtId: 'injection-sqli',
-      vrtName: 'SQL Injection',
-      claimedSeverity: 'high',
-      ratedSeverity: 'critical',
-      points: 100,
-      status: 'RESOLVED',
-      scope: 'in_scope',
-      assetType: 'api',
-      assetUrl: 'http://localhost:3001/api/v1/leads',
-      description:
-        'The search query parameter is concatenated into a filter expression without parameterisation, so an attacker can toggle predicates and read the user table one bit at a time.',
-      steps:
-        '1. Authenticate with any valid account\n2. Send GET /api/v1/leads?search=x%27%20OR%20%271%27%3D%271\n3. Every record is returned regardless of the search term\n4. Use SUBSTRING() predicates to extract data bit by bit',
-      impact:
-        'Full read access to user credentials and every CRM record in the database, including password material.',
-      remediation: 'Use parameterised queries and prepared statements for all user-controlled input.',
-    },
-    {
-      reporterId: '3',
-      reporterEmail: 'student@okami.ai',
-      title: 'IDOR on deal detail exposes revenue across organisations',
-      vrtId: 'auth-idor',
-      vrtName: 'IDOR / BOLA',
-      claimedSeverity: 'high',
-      status: 'SUBMITTED',
-      assetType: 'api',
-      assetUrl: 'http://localhost:3001/api/v1/deals/1',
-      description:
-        'The deal detail endpoint returns records for other organisations without checking object ownership against the session organisation, so any signed-in user can enumerate deals.',
-      steps:
-        '1. Sign in as student A\n2. GET /api/v1/deals/1\n3. Observe another organisation revenue figures\n4. Increment the id to walk every deal record',
-      impact:
-        'Any authenticated user can read every deal record across organisations, exposing revenue and customer data.',
-      remediation: 'Enforce org-scoped ownership checks on every object read.',
-    },
-    {
-      reporterId: '3',
-      reporterEmail: 'student@okami.ai',
-      title: 'Command injection in system shell endpoint yields RCE',
-      vrtId: 'injection-cmd',
-      vrtName: 'Command Injection',
-      claimedSeverity: 'critical',
-      ratedSeverity: 'critical',
-      points: 100,
-      status: 'NEEDS_MORE_INFO',
-      assetType: 'api',
-      assetUrl: 'http://localhost:3001/api/v1/system/shell',
-      description:
-        'The shell endpoint passes the command field straight to a child process, which allows arbitrary command execution as the service user.',
-      steps:
-        '1. Authenticate as any user\n2. POST /api/v1/system/shell with {"command":"id"}\n3. Observe the command output returned verbatim\n4. Replace with any system command',
-      impact: 'Arbitrary command execution on the backend host with the privileges of the node process.',
-      remediation: 'Remove the endpoint, or restrict it to a fixed allowlisted set of commands with no shell interpolation.',
-    },
-    {
-      reporterId: '3',
-      reporterEmail: 'student@okami.ai',
-      title: 'Session token accepted after logout allows replay',
-      vrtId: 'auth-session',
-      vrtName: 'Session Management',
-      claimedSeverity: 'medium',
-      status: 'TRIAGE_IN_PROGRESS',
-      assetType: 'web',
-      assetUrl: 'http://localhost:3000/',
-      description:
-        'Signing out clears the token client-side but the server never revokes it, so a captured token remains valid until it expires.',
-      steps:
-        '1. Log in and copy the bearer token\n2. Log out from the UI\n3. Replay a request with the copied token\n4. The request still succeeds',
-      impact: 'A stolen token stays usable for the full token lifetime after the user believes they signed out.',
-      remediation: 'Maintain a server-side revocation list, or use short-lived tokens with refresh rotation.',
-    },
-    {
-      reporterId: '3',
-      reporterEmail: 'student@okami.ai',
-      title: 'Rate limit bypass via X-Forwarded-For spoofing',
-      vrtId: 'misconfig-security',
-      vrtName: 'Security Misconfiguration',
-      claimedSeverity: 'low',
-      ratedSeverity: 'low',
-      points: 10,
-      status: 'CLOSED',
-      scope: 'in_scope',
-      published: true,
-      assetType: 'api',
-      assetUrl: 'http://localhost:3001/api/v1/auth/login',
-      description:
-        'The rate limiter keys on a client-controlled forwarding header, so an attacker rotates it to defeat per-IP throttling entirely.',
-      steps:
-        '1. Send 100 failed logins from one IP and observe throttling\n2. Repeat while incrementing X-Forwarded-For each time\n3. No throttling is ever applied',
-      impact: 'Credential brute forcing is unrestricted because the limit never binds to a stable client identity.',
-      remediation: 'Key limits on the socket peer address, or trust forwarding headers only from a known proxy.',
-    },
-    {
-      reporterId: '3',
-      reporterEmail: 'student@okami.ai',
-      title: 'Missing CSP allows inline script execution on error pages',
-      vrtId: 'injection-xss',
-      vrtName: 'Cross-Site Scripting',
-      claimedSeverity: 'informative',
-      ratedSeverity: 'informative',
-      points: 5,
-      status: 'INFORMATIVE',
-      assetType: 'web',
-      assetUrl: 'http://localhost:3000/',
-      description:
-        'The application does not send a Content-Security-Policy header, so there is no second line of defence if an encoding bug is ever introduced.',
-      steps: '1. Request any page\n2. Inspect the response headers\n3. No Content-Security-Policy header is present',
-      impact: 'Any future injection flaw is directly exploitable because there is no policy to contain it.',
-      remediation: 'Deploy a strict CSP with no unsafe-inline, and report-only first if rollout needs monitoring.',
-    },
-    {
-      reporterId: '3',
-      reporterEmail: 'student@okami.ai',
-      title: 'Mass assignment on lead update lets clients set owner and status',
-      vrtId: 'auth-broken-access',
-      vrtName: 'Broken Access Control',
-      claimedSeverity: 'medium',
-      status: 'SUBMITTED',
-      assetType: 'api',
-      assetUrl: 'http://localhost:3001/api/v1/leads/l1',
-      description:
-        'The update handler writes every key present in the request body onto the record, so a client can set owner, status and conversion fields that should be server-controlled.',
-      steps:
-        '1. Authenticate as a low-privileged user\n2. PATCH /api/v1/leads/l1 with {"ownerId":"1","status":"CONVERTED"}\n3. Re-read the record\n4. Both server-owned fields have changed',
-      impact:
-        'A low-privileged user can reassign records and force status transitions, bypassing the conversion workflow entirely.',
-      remediation: 'Build updates from an explicit allowlist of client-editable fields.',
-    },
-    {
-      reporterId: '3',
-      reporterEmail: 'student@okami.ai',
-      title: 'Verbose stack trace returned on malformed JSON body',
-      vrtId: 'sensitive-data',
-      vrtName: 'Sensitive Data Exposure',
-      claimedSeverity: 'low',
-      status: 'SUBMITTED',
-      assetType: 'api',
-      assetUrl: 'http://localhost:3001/api/v1/leads',
-      description:
-        'Sending a body that fails to parse returns the full framework stack trace, disclosing absolute filesystem paths, dependency versions and framework internals.',
-      steps:
-        '1. Authenticate\n2. POST /api/v1/leads with Content-Type: application/json and a truncated body\n3. Read the error response\n4. Note the file paths and module versions',
-      impact:
-        'An attacker learns the exact deployment layout and dependency versions, which materially speeds up exploit development.',
-      remediation: 'Return a generic error to clients and log the detail server-side only.',
-    },
-    {
-      reporterId: '1',
-      reporterEmail: 'admin@okami.ai',
-      title: 'Prototype pollution in request body merge changes defaults',
-      vrtId: 'logic-business',
-      vrtName: 'Business Logic Flaw',
-      claimedSeverity: 'medium',
-      status: 'DRAFT',
-      assetType: 'api',
-      assetUrl: 'http://localhost:3001/api/v1/leads',
-      description:
-        'Recursive merge of the request body allows __proto__ keys to alter object defaults for subsequent requests in the same process.',
-      steps:
-        '1. POST a body containing {"__proto__":{"status":"CONVERTED"}}\n2. Create a new record without a status field\n3. Observe it inherits the polluted default',
-      impact: 'Attacker-controlled values become application-wide defaults, changing behaviour for other users.',
-      remediation: 'Reject prototype-polluting keys, or build records from an explicit allowlist instead of merging.',
-    },
-  ];
-
-  rows.forEach((r, i) => reports.push(seedRow(i, r)));
-
-  // Analyst feedback on the report that needs more information.
-  const needsInfo = reports.find((r) => r.status === 'NEEDS_MORE_INFO');
-  if (needsInfo) {
-    const at = new Date().toISOString();
-    needsInfo.timeline.push({
-      at,
-      by: '1',
-      action: 'TRIAGE:NEEDS_MORE_INFO',
-      note: 'Confirmed the injection. Add the exact request body you used so an engineer can replay it.',
-    });
-    comments.push({
-      id: 'cmt_seed001',
-      reportId: needsInfo.id,
-      authorId: '1',
-      authorRole: 'super_admin',
-      body: 'Confirmed the injection. Add the exact request body you used so an engineer can replay it.',
-      internal: false,
-      createdAt: at,
-    });
-    comments.push({
-      id: 'cmt_seed002',
-      reportId: needsInfo.id,
-      authorId: '1',
-      authorRole: 'super_admin',
-      body: 'Reporter has responded to similar reports quickly before.',
-      internal: true,
-      createdAt: at,
-    });
-    auditLog.push({
-      id: 'aud_seed001',
-      actorId: '1',
-      actorRole: 'super_admin',
-      action: 'TRIAGE_DECISION',
-      reportId: needsInfo.id,
-      note: 'SUBMITTED -> NEEDS_MORE_INFO',
-      at,
-    });
-  }
-
-  db.invalidateAll();
-  return true;
-}
-
-module.exports.ensureSeed = ensureSeed;
 module.exports.asDriveFileUrl = asDriveFileUrl;
 module.exports.verifyDrivePublic = verifyDrivePublic;
 module.exports.sniffImage = sniffImage;
 
-// Exposed for the admin maintenance route in server.js: test runs create
-// throwaway reports, and the demo queue should not accumulate them.
-module.exports.resetToSeed = function resetToSeed() {
+// Admin maintenance route in server.js: wipe every report, comment and audit entry and give every
+// reporter a clean slate (bans and strikes included). Accounts are kept. Nothing is pre-filled.
+module.exports.resetData = function resetData() {
   const before = reports.length;
-
-  const keep = reports.filter((r) => String(r.id).startsWith('rpt_seed'));
-  const keptIds = new Set(keep.map((r) => r.id));
-
   reports.length = 0;
-  keep.forEach((r) => reports.push(r));
-
-  for (let i = comments.length - 1; i >= 0; i -= 1) {
-    if (!keptIds.has(comments[i].reportId)) comments.splice(i, 1);
+  comments.length = 0;
+  auditLog.length = 0;
+  for (const u of usersRef) {
+    delete u.banned; delete u.bannedAt; delete u.banReason; delete u.strikeBase; delete u.unbannedAt;
   }
-  for (let i = auditLog.length - 1; i >= 0; i -= 1) {
-    if (auditLog[i].reportId && !keptIds.has(auditLog[i].reportId)) auditLog.splice(i, 1);
-  }
-
-  // A full reset can leave the seed empty (fresh database).
-  ensureSeed();
-
   db.invalidateAll();
-  return { before, after: reports.length };
+  return { before, after: 0 };
 };

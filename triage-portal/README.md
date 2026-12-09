@@ -29,7 +29,7 @@ Then open `http://localhost:3003`.
 2. **Reporting.** A student picks the program and writes the report in Markdown: summary, steps to reproduce, impact
    and remediation. A Write/Preview toggle shows the result. A PoC video and screenshots are attached.
 3. **Triage.** An analyst works the queue and sets the status: Needs more info, Triage in progress, Triaged, Resolved, Closed,
-   Informative, Duplicate or Not applicable. The analyst also marks the report **In scope** or **Out of scope**; out-of-scope reports earn 0 points.
+   Informative, Duplicate or Not applicable. The analyst also marks the report **In scope** or **Out of scope**; each out-of-scope report costs the reporter **1 point**. Five out-of-scope reports **ban** the account (set `TRIAGE_STRIKE_LIMIT` to change the number). Only an admin can unban it, from the **Users** tab, which also starts the strike count again.
 4. **Auto-fix.** Saving a report as **Triaged** patches the matching bug class in the live CRM. This is on by default and
    can be switched off on the Programs page or for a single decision.
 5. **Hacktivity.** An analyst can publish a **Closed** report so every signed-in user can read it in full.
@@ -52,15 +52,17 @@ crypto) report "no automatic fix". The CRM's `GET /api/v1/fixes` shows what is p
 
 ## Accounts
 
-| Account | Password | Role |
-|---|---|---|
-| `admin@okami.ai` | `admin123` | analyst and admin: queue, decisions, programs |
-| `analyst@okami.ai` | `analyst123` | analyst |
-| `student@okami.ai` | `student123` | reporter |
+Nothing is pre-made except one administrator, created on first start:
 
-These are development defaults. `deploy/up.sh` generates random admin and analyst passwords instead. You can also set
-`TRIAGE_ADMIN_PASSWORD`, `TRIAGE_ANALYST_PASSWORD` and `TRIAGE_STUDENT_PASSWORD`; they apply only when the database is first
-created. Anyone can register, and new accounts are always reporters.
+| Setting | Meaning |
+|---|---|
+| `TRIAGE_ADMIN_USERNAME` | the admin's username (default `admin`) |
+| `TRIAGE_ADMIN_PASSWORD` | the admin's password. If unset, a random one is generated and printed **once** in the server log |
+
+`deploy/up.sh` and `db/start-db.sh` generate the password and keep it in a private file. There are no seeded students,
+analysts or demo reports. Anyone can sign up, and new accounts are always reporters. The admin promotes analysts (and
+demotes them) on the **Users** tab, where bans are also lifted. `CRM_API_PUBLIC_URL` and `CRM_WEB_PUBLIC_URL` set the lab
+addresses shown on the Programs page; `LAB_FIX_TOKEN` (shared with the CRM) switches auto-fix on.
 
 ## Configuration
 
@@ -72,7 +74,7 @@ created. Anyone can register, and new accounts are always reporters.
 | `TRIAGE_DATA_DIR` | `server/data` | JWT secret and uploaded images |
 | `TRIAGE_ATTACH_DIR` | inside the data directory | uploaded images |
 | `CRM_URL` | `http://127.0.0.1:3001` | CRM API used for auto-fix |
-| `LAB_FIX_TOKEN` | `okami-lab-fix-token` | shared with the CRM; change it outside a local lab |
+| `LAB_FIX_TOKEN` | none (auto-fix off) | shared secret with the CRM; `db/start-db.sh` and `deploy/up.sh` generate it |
 | `POC_VERIFY` | `on` | `off` skips the Google Drive public-link check on an offline machine |
 | `ALLOWED_ORIGINS` | local website | CORS origins |
 

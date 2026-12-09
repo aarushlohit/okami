@@ -103,12 +103,37 @@ export interface TriageMe {
   email: string;
   role: string;
   isAnalyst: boolean;
+  strikes: number;
+  strikeLimit: number;
   permissions: string[];
+}
+
+export interface AdminUserRow {
+  id: string;
+  role: 'student' | 'analyst';
+  username: string;
+  name: string;
+  banned: boolean;
+  bannedAt: string | null;
+  banReason: string | null;
+  strikes: number;
+  outOfScope: number;
+  reports: number;
+  points: number;
+}
+
+export interface TriageDecisionResult {
+  report: TriageReport;
+  reporterBanned: boolean;
+  reporterStrikes: number;
+  strikeLimit: number;
 }
 
 export interface TriageStats {
   myReports: number;
   myPoints: number;
+  strikes: number;
+  strikeLimit: number;
   byStatus: Record<string, number>;
   queueDepth: number;
   totalReports: number;

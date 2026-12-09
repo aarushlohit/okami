@@ -88,11 +88,11 @@ const RULES: Rule[] = [
       );
     },
   },
-  { re: /\*\*([^*]+?)\*\*/, render: (m, k) => <strong key={k}>{inline(m[1], k)}</strong> },
-  { re: /__([^_]+?)__/, render: (m, k) => <strong key={k}>{inline(m[1], k)}</strong> },
+  { re: /\*\*(?!\s)([^*]+?)(?<!\s)\*\*/, render: (m, k) => <strong key={k}>{inline(m[1], k)}</strong> },
+  { re: /(?<![A-Za-z0-9_])__(?!\s)([^_]+?)(?<!\s)__(?![A-Za-z0-9_])/, render: (m, k) => <strong key={k}>{inline(m[1], k)}</strong> },
   { re: /~~([^~]+?)~~/, render: (m, k) => <del key={k}>{inline(m[1], k)}</del> },
-  { re: /\*([^*\n]+?)\*/, render: (m, k) => <em key={k}>{inline(m[1], k)}</em> },
-  { re: /(?<![A-Za-z0-9])_([^_\n]+?)_(?![A-Za-z0-9])/, render: (m, k) => <em key={k}>{inline(m[1], k)}</em> },
+  { re: /\*(?![\s*])([^*\n]+?)(?<![\s*])\*/, render: (m, k) => <em key={k}>{inline(m[1], k)}</em> },
+  { re: /(?<![A-Za-z0-9_])_(?![\s_])([^_\n]+?)(?<![\s_])_(?![A-Za-z0-9_])/, render: (m, k) => <em key={k}>{inline(m[1], k)}</em> },
 ];
 
 function inline(text: string, keyBase: string): React.ReactNode[] {
