@@ -157,8 +157,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onOpenSearch, onNav
                       borderRadius: '6px',
                       backgroundColor:
                         m.organizationId === authData.organization.id ? '#eff6ff' : 'transparent',
-                      color:
-                        m.organizationId === authData.organization.id ? '#2563eb' : '#0f172a',
+                      color: m.organizationId === authData.organization.id ? '#2563eb' : '#0f172a',
                       border: 'none',
                       textAlign: 'left',
                       fontSize: '0.8125rem',

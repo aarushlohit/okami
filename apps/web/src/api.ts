@@ -440,10 +440,7 @@ export const documentsApi = {
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.limit) searchParams.append('limit', params.limit.toString());
     const query = searchParams.toString();
-    return listRequest<CRMDocument>(
-      `/api/v1/documents${query ? `?${query}` : ''}`,
-      'documents',
-    );
+    return listRequest<CRMDocument>(`/api/v1/documents${query ? `?${query}` : ''}`, 'documents');
   },
 
   get: (id: string) => request<CRMDocument>(`/api/v1/documents/${id}`),
@@ -561,7 +558,8 @@ export const tasksApi = {
     if (params?.status) searchParams.append('status', params.status);
     if (params?.priority) searchParams.append('priority', params.priority);
     if (params?.assignedTo) searchParams.append('assignedTo', params.assignedTo);
-    if (params?.targetResourceType) searchParams.append('targetResourceType', params.targetResourceType);
+    if (params?.targetResourceType)
+      searchParams.append('targetResourceType', params.targetResourceType);
     if (params?.targetResourceId) searchParams.append('targetResourceId', params.targetResourceId);
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.limit) searchParams.append('limit', params.limit.toString());
@@ -615,7 +613,13 @@ export const notificationsApi = {
       method: 'POST',
     }),
 
-  create: (input: { title: string; body: string; type?: string; userId?: string; metadata?: Record<string, unknown> }) =>
+  create: (input: {
+    title: string;
+    body: string;
+    type?: string;
+    userId?: string;
+    metadata?: Record<string, unknown>;
+  }) =>
     request<import('./types').AppNotification>('/api/v1/notifications', {
       method: 'POST',
       body: JSON.stringify(input),

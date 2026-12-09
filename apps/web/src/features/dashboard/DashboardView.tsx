@@ -31,7 +31,14 @@ const Sparkline: React.FC<{ color: string; points: number[]; width?: number; hei
 
   return (
     <svg width={width} height={height} style={{ overflow: 'visible' }}>
-      <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d={path}
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 };
@@ -149,8 +156,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       sum >= 1000000
         ? `$${(sum / 1000000).toFixed(2)}M`
         : sum >= 1000
-        ? `$${(sum / 1000).toFixed(0)}K`
-        : `$${sum.toLocaleString()}`;
+          ? `$${(sum / 1000).toFixed(0)}K`
+          : `$${sum.toLocaleString()}`;
     return {
       label: s.label,
       deals: stageDeals.length,
@@ -184,7 +191,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     });
   }
   const urgentTickets = tickets.filter(
-    (t) => (t.priority === 'HIGH' || t.priority === 'URGENT') && t.status !== 'RESOLVED' && t.status !== 'CLOSED',
+    (t) =>
+      (t.priority === 'HIGH' || t.priority === 'URGENT') &&
+      t.status !== 'RESOLVED' &&
+      t.status !== 'CLOSED',
   );
   if (urgentTickets.length > 0) {
     attentionItems.push({
@@ -207,8 +217,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   if (loading) {
     return (
       <div style={{ padding: '4rem', textAlign: 'center', color: '#64748b' }}>
-        <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#0f172a' }}>Connecting to live CRM database...</div>
-        <div style={{ fontSize: '0.8125rem', color: '#94a3b8', marginTop: '0.35rem' }}>Synchronizing workspace metrics</div>
+        <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#0f172a' }}>
+          Connecting to live CRM database...
+        </div>
+        <div style={{ fontSize: '0.8125rem', color: '#94a3b8', marginTop: '0.35rem' }}>
+          Synchronizing workspace metrics
+        </div>
       </div>
     );
   }
@@ -302,17 +316,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           }}
         >
           <div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                color: '#64748b',
+                marginBottom: '0.25rem',
+              }}
+            >
               Total Leads
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+            <div
+              style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}
+            >
               {totalLeads}
             </div>
-            <div style={{ fontSize: '0.6875rem', fontWeight: 600, color: totalLeads > 0 ? '#10b981' : '#94a3b8', marginTop: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '0.6875rem',
+                fontWeight: 600,
+                color: totalLeads > 0 ? '#10b981' : '#94a3b8',
+                marginTop: '0.25rem',
+              }}
+            >
               {totalLeads > 0 ? 'Active in pipeline' : 'No leads recorded'}
             </div>
           </div>
-          <Sparkline color="#10b981" points={totalLeads > 0 ? [2, 4, 3, 5, 4, 6, totalLeads] : [0, 0]} />
+          <Sparkline
+            color="#10b981"
+            points={totalLeads > 0 ? [2, 4, 3, 5, 4, 6, totalLeads] : [0, 0]}
+          />
         </div>
 
         {/* Card 2: Open Deals */}
@@ -329,17 +362,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           }}
         >
           <div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                color: '#64748b',
+                marginBottom: '0.25rem',
+              }}
+            >
               Open Deals
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+            <div
+              style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}
+            >
               {openDealsCount}
             </div>
-            <div style={{ fontSize: '0.6875rem', fontWeight: 600, color: openDealsCount > 0 ? '#6366f1' : '#94a3b8', marginTop: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '0.6875rem',
+                fontWeight: 600,
+                color: openDealsCount > 0 ? '#6366f1' : '#94a3b8',
+                marginTop: '0.25rem',
+              }}
+            >
               {openDealsCount > 0 ? 'Active opportunities' : 'No open deals'}
             </div>
           </div>
-          <Sparkline color="#6366f1" points={openDealsCount > 0 ? [1, 2, 1, 3, 2, openDealsCount] : [0, 0]} />
+          <Sparkline
+            color="#6366f1"
+            points={openDealsCount > 0 ? [1, 2, 1, 3, 2, openDealsCount] : [0, 0]}
+          />
         </div>
 
         {/* Card 3: Pipeline Value */}
@@ -356,17 +408,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           }}
         >
           <div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                color: '#64748b',
+                marginBottom: '0.25rem',
+              }}
+            >
               Pipeline Value
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+            <div
+              style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}
+            >
               {formattedPipelineValue}
             </div>
-            <div style={{ fontSize: '0.6875rem', fontWeight: 600, color: totalPipelineValue > 0 ? '#0ea5e9' : '#94a3b8', marginTop: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '0.6875rem',
+                fontWeight: 600,
+                color: totalPipelineValue > 0 ? '#0ea5e9' : '#94a3b8',
+                marginTop: '0.25rem',
+              }}
+            >
               {totalPipelineValue > 0 ? 'Forecasted value' : 'Pipeline unpopulated'}
             </div>
           </div>
-          <Sparkline color="#0ea5e9" points={totalPipelineValue > 0 ? [10, 25, 20, 35, 30, 45, 50] : [0, 0]} />
+          <Sparkline
+            color="#0ea5e9"
+            points={totalPipelineValue > 0 ? [10, 25, 20, 35, 30, 45, 50] : [0, 0]}
+          />
         </div>
 
         {/* Card 4: Active Tickets */}
@@ -383,17 +454,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           }}
         >
           <div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                color: '#64748b',
+                marginBottom: '0.25rem',
+              }}
+            >
               Active Tickets
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+            <div
+              style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}
+            >
               {activeTicketsCount}
             </div>
-            <div style={{ fontSize: '0.6875rem', fontWeight: 600, color: activeTicketsCount > 0 ? '#f59e0b' : '#10b981', marginTop: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '0.6875rem',
+                fontWeight: 600,
+                color: activeTicketsCount > 0 ? '#f59e0b' : '#10b981',
+                marginTop: '0.25rem',
+              }}
+            >
               {activeTicketsCount > 0 ? 'Pending resolution' : 'Inbox zero'}
             </div>
           </div>
-          <Sparkline color="#f59e0b" points={activeTicketsCount > 0 ? [4, 3, 5, 2, activeTicketsCount] : [0, 0]} />
+          <Sparkline
+            color="#f59e0b"
+            points={activeTicketsCount > 0 ? [4, 3, 5, 2, activeTicketsCount] : [0, 0]}
+          />
         </div>
       </div>
 
@@ -427,7 +517,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               marginBottom: '1rem',
             }}
           >
-            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>Sales Pipeline</div>
+            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
+              Sales Pipeline
+            </div>
             <button
               onClick={() => onNavigate('pipelines')}
               style={{
@@ -451,7 +543,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           {deals.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#94a3b8' }}>
               <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>💼</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#475569' }}>No deals in pipeline yet</div>
+              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#475569' }}>
+                No deals in pipeline yet
+              </div>
               <p style={{ fontSize: '0.75rem', margin: '0.25rem 0 1rem 0' }}>
                 Track deals across qualification, proposal, and negotiation stages.
               </p>
@@ -514,7 +608,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                     {stage.label}
                   </div>
                   <div style={{ fontSize: '0.65rem', color: '#64748b' }}>{stage.deals} deals</div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>{stage.amount}</div>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>
+                    {stage.amount}
+                  </div>
                 </div>
               ))}
             </div>
@@ -539,7 +635,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               marginBottom: '0.85rem',
             }}
           >
-            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>Recent Activity</div>
+            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
+              Recent Activity
+            </div>
             <button
               onClick={() => onNavigate('activities')}
               style={{
@@ -563,7 +661,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           {activities.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#94a3b8' }}>
               <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>📋</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#475569' }}>No recent activity</div>
+              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#475569' }}>
+                No recent activity
+              </div>
               <p style={{ fontSize: '0.75rem', margin: '0.25rem 0 0 0' }}>
                 Events will appear here as your team creates leads and updates deals.
               </p>
@@ -580,7 +680,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                     padding: '0.2rem 0',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.6rem',
+                      overflow: 'hidden',
+                    }}
+                  >
                     <div
                       style={{
                         width: '24px',
@@ -594,7 +701,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                         flexShrink: 0,
                       }}
                     >
-                      {act.type === 'CALL' ? '📞' : act.type === 'MEETING' ? '🤝' : act.type === 'NOTE' ? '💬' : '📋'}
+                      {act.type === 'CALL'
+                        ? '📞'
+                        : act.type === 'MEETING'
+                          ? '🤝'
+                          : act.type === 'NOTE'
+                            ? '💬'
+                            : '📋'}
                     </div>
                     <div style={{ overflow: 'hidden', minWidth: 0 }}>
                       <div
@@ -624,7 +737,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                       </div>
                     </div>
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: '#cbd5e1', paddingLeft: '0.5rem' }}>›</span>
+                  <span style={{ fontSize: '0.75rem', color: '#cbd5e1', paddingLeft: '0.5rem' }}>
+                    ›
+                  </span>
                 </div>
               ))}
             </div>
@@ -658,7 +773,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               marginBottom: '0.85rem',
             }}
           >
-            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>Top Accounts</div>
+            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
+              Top Accounts
+            </div>
             <button
               onClick={() => onNavigate('companies')}
               style={{
@@ -682,7 +799,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           {accountRows.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#94a3b8' }}>
               <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>🏢</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#475569' }}>No accounts recorded yet</div>
+              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#475569' }}>
+                No accounts recorded yet
+              </div>
               <p style={{ fontSize: '0.75rem', margin: '0.25rem 0 1rem 0' }}>
                 Add companies and organizations to track customer accounts.
               </p>
@@ -705,11 +824,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid #f1f5f9', color: '#94a3b8', textAlign: 'left' }}>
-                  <th style={{ padding: '0.45rem 0.5rem', fontWeight: 600, fontSize: '0.6875rem' }}>Company</th>
-                  <th style={{ padding: '0.45rem 0.5rem', fontWeight: 600, fontSize: '0.6875rem' }}>Open Deals</th>
-                  <th style={{ padding: '0.45rem 0.5rem', fontWeight: 600, fontSize: '0.6875rem' }}>Total Value</th>
-                  <th style={{ padding: '0.45rem 0.5rem', fontWeight: 600, fontSize: '0.6875rem' }}>Status</th>
+                <tr
+                  style={{ borderBottom: '1px solid #f1f5f9', color: '#94a3b8', textAlign: 'left' }}
+                >
+                  <th style={{ padding: '0.45rem 0.5rem', fontWeight: 600, fontSize: '0.6875rem' }}>
+                    Company
+                  </th>
+                  <th style={{ padding: '0.45rem 0.5rem', fontWeight: 600, fontSize: '0.6875rem' }}>
+                    Open Deals
+                  </th>
+                  <th style={{ padding: '0.45rem 0.5rem', fontWeight: 600, fontSize: '0.6875rem' }}>
+                    Total Value
+                  </th>
+                  <th style={{ padding: '0.45rem 0.5rem', fontWeight: 600, fontSize: '0.6875rem' }}>
+                    Status
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -730,8 +859,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                       <span>{acc.name}</span>
                     </td>
                     <td style={{ padding: '0.55rem 0.5rem', color: '#475569' }}>{acc.deals}</td>
-                    <td style={{ padding: '0.55rem 0.5rem', fontWeight: 600, color: '#0f172a' }}>{acc.value}</td>
-                    <td style={{ padding: '0.55rem 0.5rem', color: '#10b981', fontWeight: 600 }}>{acc.activity}</td>
+                    <td style={{ padding: '0.55rem 0.5rem', fontWeight: 600, color: '#0f172a' }}>
+                      {acc.value}
+                    </td>
+                    <td style={{ padding: '0.55rem 0.5rem', color: '#10b981', fontWeight: 600 }}>
+                      {acc.activity}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -757,7 +890,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               marginBottom: '0.85rem',
             }}
           >
-            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>Needs Attention</div>
+            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
+              Needs Attention
+            </div>
             <button
               onClick={() => onNavigate('tickets')}
               style={{
@@ -781,7 +916,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           {attentionItems.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#10b981' }}>
               <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>✓</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#0f172a' }}>All caught up</div>
+              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#0f172a' }}>
+                All caught up
+              </div>
               <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>
                 No urgent tickets, new leads, or pending deal approvals require attention.
               </p>
@@ -827,7 +964,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                     >
                       {item.icon}
                     </div>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#334155' }}>{item.text}</span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#334155' }}>
+                      {item.text}
+                    </span>
                   </div>
                   <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>›</span>
                 </div>

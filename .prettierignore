@@ -11,3 +11,16 @@ pnpm-lock.yaml
 **/*.d.ts
 **/*.d.ts.map
 **/*.js.map
+
+# Not part of the pnpm workspace (apps/web, packages/*): these are separate projects with their own
+# conventions, so the monorepo formatter must not touch them.
+backend
+triage-portal
+db
+deploy
+docker-compose.yml
+.remember
+backups
+reports
+output
+targets

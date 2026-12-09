@@ -338,8 +338,6 @@ const MainShell: React.FC = () => {
               onNavigate={handleNavigate}
             />
           )}
-
-
         </main>
       </div>
 

@@ -103,9 +103,7 @@ export const TasksView: React.FC = () => {
     try {
       const res = await tasksApi.update(taskId, { status: newStatus });
       if (res.success) {
-        setTasks((prev) =>
-          prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t)),
-        );
+        setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t)));
       }
     } catch (err: unknown) {
       console.error('Failed to update status', err);
@@ -159,7 +157,8 @@ export const TasksView: React.FC = () => {
             Tasks & Action Items
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Track daily sales follow-ups, contract reviews, client deliverables, and team assignments.
+            Track daily sales follow-ups, contract reviews, client deliverables, and team
+            assignments.
           </p>
         </div>
         <button
@@ -200,7 +199,9 @@ export const TasksView: React.FC = () => {
       {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-slate-850 border border-slate-800 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Tasks</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Total Tasks
+          </div>
           <div className="text-2xl font-bold text-white mt-1">{totalCount}</div>
         </div>
         <div className="bg-slate-850 border border-slate-800 rounded-xl p-4">
@@ -208,11 +209,15 @@ export const TasksView: React.FC = () => {
           <div className="text-2xl font-bold text-amber-300 mt-1">{todoCount}</div>
         </div>
         <div className="bg-slate-850 border border-slate-800 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-blue-400">In Progress</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+            In Progress
+          </div>
           <div className="text-2xl font-bold text-blue-300 mt-1">{inProgressCount}</div>
         </div>
         <div className="bg-slate-850 border border-slate-800 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Completed</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+            Completed
+          </div>
           <div className="text-2xl font-bold text-emerald-300 mt-1">{completedCount}</div>
         </div>
       </div>
@@ -220,7 +225,9 @@ export const TasksView: React.FC = () => {
       {/* Filters Bar */}
       <div className="bg-slate-850 border border-slate-800 rounded-xl p-4 flex flex-wrap gap-4 items-center justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Status:</span>
+          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+            Status:
+          </span>
           {['ALL', 'TODO', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map((st) => (
             <button
               key={st}
@@ -237,7 +244,9 @@ export const TasksView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Priority:</span>
+          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+            Priority:
+          </span>
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
@@ -268,7 +277,8 @@ export const TasksView: React.FC = () => {
           <IconTasks size={40} className="mx-auto text-slate-600 mb-3" />
           <h3 className="text-base font-semibold text-white">No tasks found</h3>
           <p className="text-sm text-slate-400 mt-1 max-w-sm mx-auto">
-            Get started by creating your first actionable task to organize follow-ups and CRM operations.
+            Get started by creating your first actionable task to organize follow-ups and CRM
+            operations.
           </p>
           <button
             onClick={() => setIsCreateOpen(true)}
@@ -351,11 +361,7 @@ export const TasksView: React.FC = () => {
       )}
 
       {/* Create Task Modal */}
-      <Modal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        title="Create New Task"
-      >
+      <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Create New Task">
         <form onSubmit={handleCreateTask} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">

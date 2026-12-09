@@ -89,9 +89,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
     },
     {
       title: 'ADMINISTRATION',
-      items: [
-        { view: 'settings', label: 'Settings', icon: <IconSettings size={17} /> },
-      ],
+      items: [{ view: 'settings', label: 'Settings', icon: <IconSettings size={17} /> }],
     },
     {
       title: 'INTERNAL',

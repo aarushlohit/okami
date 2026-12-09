@@ -227,7 +227,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onNavigate }) => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <form
+              onSubmit={handleSubmit}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
+            >
               {/* Work Email */}
               <div>
                 <label
@@ -371,7 +374,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onNavigate }) => {
                   fontSize: '0.73rem',
                 }}
               >
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#64748b', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    color: '#64748b',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={rememberMe}
@@ -460,7 +471,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onNavigate }) => {
               )}
             </form>
           </div>
-
         </div>
 
         {/* Far Right Background Text matching mockup */}

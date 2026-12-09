@@ -189,7 +189,10 @@ export const SignupView: React.FC<SignupViewProps> = ({ onNavigate }) => {
                 'Secure and compliant',
                 'Scale as you grow',
               ].map((benefit) => (
-                <div key={benefit} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div
+                  key={benefit}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}
+                >
                   <div
                     style={{
                       width: '22px',
@@ -379,7 +382,10 @@ export const SignupView: React.FC<SignupViewProps> = ({ onNavigate }) => {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <form
+              onSubmit={handleSubmit}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
+            >
               {error && (
                 <div
                   style={{
@@ -684,7 +690,14 @@ export const SignupView: React.FC<SignupViewProps> = ({ onNavigate }) => {
               </div>
 
               {/* Terms Checkbox */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.2rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  marginTop: '0.2rem',
+                }}
+              >
                 <input
                   type="checkbox"
                   id="agree"
@@ -692,10 +705,18 @@ export const SignupView: React.FC<SignupViewProps> = ({ onNavigate }) => {
                   onChange={(e) => setAgree(e.target.checked)}
                   style={{ borderRadius: '4px', cursor: 'pointer', accentColor: '#2563eb' }}
                 />
-                <label htmlFor="agree" style={{ fontSize: '0.73rem', color: '#64748b', cursor: 'pointer' }}>
+                <label
+                  htmlFor="agree"
+                  style={{ fontSize: '0.73rem', color: '#64748b', cursor: 'pointer' }}
+                >
                   I agree to the{' '}
-                  <span style={{ color: '#2563eb', textDecoration: 'underline' }}>Terms of Service</span> and{' '}
-                  <span style={{ color: '#2563eb', textDecoration: 'underline' }}>Privacy Policy</span>
+                  <span style={{ color: '#2563eb', textDecoration: 'underline' }}>
+                    Terms of Service
+                  </span>{' '}
+                  and{' '}
+                  <span style={{ color: '#2563eb', textDecoration: 'underline' }}>
+                    Privacy Policy
+                  </span>
                 </label>
               </div>
 

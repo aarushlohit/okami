@@ -34,7 +34,9 @@ export const supabaseDb = {
     }));
   },
 
-  async createLead(lead: Partial<Lead> & { organizationId: string; ownerId: string }): Promise<Lead | null> {
+  async createLead(
+    lead: Partial<Lead> & { organizationId: string; ownerId: string },
+  ): Promise<Lead | null> {
     const { data, error } = await supabase
       .from('leads')
       .insert({
@@ -195,7 +197,8 @@ export const supabaseDb = {
       id: a.id,
       organizationId: a.organization_id,
       userId: a.user_id,
-      targetResourceType: (a.target_resource_type || 'Lead') as 'Lead' | 'Contact' | 'Company' | 'Deal' | 'Ticket',
+      targetResourceType: (a.target_resource_type || 'Lead') as
+        'Lead' | 'Contact' | 'Company' | 'Deal' | 'Ticket',
       targetResourceId: a.target_resource_id,
       type: (a.type || 'NOTE') as 'CALL' | 'MEETING' | 'NOTE' | 'TASK' | 'STATUS_CHANGE',
       summary: a.summary,

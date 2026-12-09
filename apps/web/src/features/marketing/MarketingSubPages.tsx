@@ -436,7 +436,8 @@ export const MarketingSubPages: React.FC<SubPageProps> = ({ onNavigate, page }) 
                   per seat / month
                 </div>
                 <p style={{ color: '#475569', fontSize: '0.875rem', lineHeight: 1.5 }}>
-                  Essential lead capture, contacts, activities, and visual deal pipelines for growing teams.
+                  Essential lead capture, contacts, activities, and visual deal pipelines for
+                  growing teams.
                 </p>
               </div>
 
@@ -471,7 +472,8 @@ export const MarketingSubPages: React.FC<SubPageProps> = ({ onNavigate, page }) 
                   per seat / month
                 </div>
                 <p style={{ color: '#475569', fontSize: '0.875rem', lineHeight: 1.5 }}>
-                  Full-stack pipeline, support desk, encrypted MinIO document storage, AI assistant, and revenue analytics.
+                  Full-stack pipeline, support desk, encrypted MinIO document storage, AI assistant,
+                  and revenue analytics.
                 </p>
               </div>
 
@@ -484,7 +486,8 @@ export const MarketingSubPages: React.FC<SubPageProps> = ({ onNavigate, page }) 
                   annual contract
                 </div>
                 <p style={{ color: '#475569', fontSize: '0.875rem', lineHeight: 1.5 }}>
-                  Dedicated sovereign tenant deployment, custom RBAC matrix, immutable audit export, and SLA guarantees.
+                  Dedicated sovereign tenant deployment, custom RBAC matrix, immutable audit export,
+                  and SLA guarantees.
                 </p>
               </div>
             </div>
@@ -539,15 +542,15 @@ export const MarketingSubPages: React.FC<SubPageProps> = ({ onNavigate, page }) 
             >
               <p>
                 BlueMoon Groups was founded on the conviction that sales operations and
-                enterprise-grade data governance belong together. Traditional CRM platforms treat security
-                as a compliance afterthought, resulting in brittle access controls and frequent data
-                leaks.
+                enterprise-grade data governance belong together. Traditional CRM platforms treat
+                security as a compliance afterthought, resulting in brittle access controls and
+                frequent data leaks.
               </p>
               <p>
                 BlueMoon is built from the foundation up with cryptographic multi-tenancy, Row Level
-                Security, immutable audit logging, and modern CRM workflows. This allows commercial teams
-                to manage leads, deals, tickets, and customer relationships with absolute confidence in data
-                isolation and governance.
+                Security, immutable audit logging, and modern CRM workflows. This allows commercial
+                teams to manage leads, deals, tickets, and customer relationships with absolute
+                confidence in data isolation and governance.
               </p>
             </div>
           </div>

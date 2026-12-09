@@ -256,8 +256,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               margin: '0 0 1.75rem 0',
             }}
           >
-            Unify leads, companies, deals, support, and analytics in a single, secure platform. Built
-            for growth. Designed for people.
+            Unify leads, companies, deals, support, and analytics in a single, secure platform.
+            Built for growth. Designed for people.
           </p>
 
           <div
@@ -629,10 +629,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               margin: '0 0 1rem 0',
             }}
           >
-            Everything your team needs<br />to move relationships forward.
+            Everything your team needs
+            <br />
+            to move relationships forward.
           </h2>
           <p style={{ color: '#64748b', fontSize: '1.0625rem', lineHeight: 1.6, margin: 0 }}>
-            Bring sales, support, customer intelligence, documents, and operational workflows into one connected workspace.
+            Bring sales, support, customer intelligence, documents, and operational workflows into
+            one connected workspace.
           </p>
         </div>
 
@@ -668,10 +671,38 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#ef4444' }} />
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#f59e0b' }} />
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#10b981' }} />
-                <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#475569', marginLeft: '0.5rem' }}>
+                <span
+                  style={{
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    backgroundColor: '#ef4444',
+                  }}
+                />
+                <span
+                  style={{
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    backgroundColor: '#f59e0b',
+                  }}
+                />
+                <span
+                  style={{
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    backgroundColor: '#10b981',
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: '0.8125rem',
+                    fontWeight: 600,
+                    color: '#475569',
+                    marginLeft: '0.5rem',
+                  }}
+                >
                   Enterprise Relationship Workspace
                 </span>
               </div>
@@ -706,7 +737,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             >
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '0.875rem', fontWeight: 800, color: '#0f172a' }}>Acme Corporation</span>
+                  <span style={{ fontSize: '0.875rem', fontWeight: 800, color: '#0f172a' }}>
+                    Acme Corporation
+                  </span>
                   <span
                     style={{
                       fontSize: '0.6875rem',
@@ -721,15 +754,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   </span>
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.125rem' }}>
-                  Primary Contact: <strong>Sarah Chen</strong> (VP of Operations) · sarah.chen@acme.com
+                  Primary Contact: <strong>Sarah Chen</strong> (VP of Operations) ·
+                  sarah.chen@acme.com
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '0.6875rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
+                <div
+                  style={{
+                    fontSize: '0.6875rem',
+                    color: '#64748b',
+                    fontWeight: 600,
+                    textTransform: 'uppercase',
+                  }}
+                >
                   Revenue Overview
                 </div>
                 <div style={{ fontSize: '0.9375rem', fontWeight: 800, color: '#059669' }}>
-                  $1,120,000 Won <span style={{ color: '#64748b', fontWeight: 500, fontSize: '0.75rem' }}>· $1.02M Active</span>
+                  $1,120,000 Won{' '}
+                  <span style={{ color: '#64748b', fontWeight: 500, fontSize: '0.75rem' }}>
+                    · $1.02M Active
+                  </span>
                 </div>
               </div>
             </div>
@@ -759,19 +803,55 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     padding: '0.625rem 0.75rem',
                   }}
                 >
-                  <div style={{ fontSize: '0.6875rem', color: '#64748b', fontWeight: 600 }}>{s.stage}</div>
-                  <div style={{ fontSize: '0.875rem', fontWeight: 800, color: '#0f172a', margin: '0.15rem 0' }}>{s.amount}</div>
+                  <div style={{ fontSize: '0.6875rem', color: '#64748b', fontWeight: 600 }}>
+                    {s.stage}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.875rem',
+                      fontWeight: 800,
+                      color: '#0f172a',
+                      margin: '0.15rem 0',
+                    }}
+                  >
+                    {s.amount}
+                  </div>
                   <div style={{ fontSize: '0.6875rem', color: '#94a3b8' }}>{s.count}</div>
                 </div>
               ))}
             </div>
 
             {/* Sample Active Deals Table */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.5rem',
+                marginBottom: '1rem',
+              }}
+            >
               {[
-                { name: 'Acme Cloud Platform Migration', company: 'Acme Corp', val: '$420,000', status: 'WON', tag: 'High Priority' },
-                { name: 'Global CRM License Expansion', company: 'Globex Inc.', val: '$280,000', status: 'NEGOTIATION', tag: 'Approved' },
-                { name: 'Sovereign Multi-Tenant Deployment', company: 'Initech', val: '$176,000', status: 'PROPOSAL', tag: 'Under Review' },
+                {
+                  name: 'Acme Cloud Platform Migration',
+                  company: 'Acme Corp',
+                  val: '$420,000',
+                  status: 'WON',
+                  tag: 'High Priority',
+                },
+                {
+                  name: 'Global CRM License Expansion',
+                  company: 'Globex Inc.',
+                  val: '$280,000',
+                  status: 'NEGOTIATION',
+                  tag: 'Approved',
+                },
+                {
+                  name: 'Sovereign Multi-Tenant Deployment',
+                  company: 'Initech',
+                  val: '$176,000',
+                  status: 'PROPOSAL',
+                  tag: 'Under Review',
+                },
               ].map((deal) => (
                 <div
                   key={deal.name}
@@ -787,19 +867,33 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#0f172a' }}>{deal.name}</div>
+                    <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#0f172a' }}>
+                      {deal.name}
+                    </div>
                     <div style={{ fontSize: '0.6875rem', color: '#64748b' }}>{deal.company}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-                    <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: '#0f172a' }}>{deal.val}</span>
+                    <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: '#0f172a' }}>
+                      {deal.val}
+                    </span>
                     <span
                       style={{
                         fontSize: '0.625rem',
                         fontWeight: 700,
                         padding: '0.15rem 0.4rem',
                         borderRadius: '4px',
-                        backgroundColor: deal.status === 'WON' ? '#ecfdf5' : deal.status === 'NEGOTIATION' ? '#eff6ff' : '#fef3c7',
-                        color: deal.status === 'WON' ? '#059669' : deal.status === 'NEGOTIATION' ? '#2563eb' : '#d97706',
+                        backgroundColor:
+                          deal.status === 'WON'
+                            ? '#ecfdf5'
+                            : deal.status === 'NEGOTIATION'
+                              ? '#eff6ff'
+                              : '#fef3c7',
+                        color:
+                          deal.status === 'WON'
+                            ? '#059669'
+                            : deal.status === 'NEGOTIATION'
+                              ? '#2563eb'
+                              : '#d97706',
                       }}
                     >
                       {deal.status}
@@ -835,15 +929,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <span style={{ fontSize: '0.625rem', color: '#94a3b8' }}>Live Feed</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.6875rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: '0.6875rem',
+                  }}
+                >
                   <span style={{ color: '#0f172a' }}>
-                    <span style={{ color: '#059669', fontWeight: 700 }}>● Contract Signed</span> — Acme Master Services Agreement v2.4
+                    <span style={{ color: '#059669', fontWeight: 700 }}>● Contract Signed</span> —
+                    Acme Master Services Agreement v2.4
                   </span>
                   <span style={{ color: '#94a3b8' }}>12m ago</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.6875rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: '0.6875rem',
+                  }}
+                >
                   <span style={{ color: '#0f172a' }}>
-                    <span style={{ color: '#2563eb', fontWeight: 700 }}>● Stage Advanced</span> — Global CRM License Expansion to Negotiation
+                    <span style={{ color: '#2563eb', fontWeight: 700 }}>● Stage Advanced</span> —
+                    Global CRM License Expansion to Negotiation
                   </span>
                   <span style={{ color: '#94a3b8' }}>1h ago</span>
                 </div>
@@ -904,8 +1014,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.02)';
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.375rem' }}>
-                  <h3 style={{ fontSize: '0.9375rem', fontWeight: 700, color: '#0f172a', margin: 0, letterSpacing: '0.02em' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: '0.375rem',
+                  }}
+                >
+                  <h3
+                    style={{
+                      fontSize: '0.9375rem',
+                      fontWeight: 700,
+                      color: '#0f172a',
+                      margin: 0,
+                      letterSpacing: '0.02em',
+                    }}
+                  >
                     {item.title}
                   </h3>
                   <span
@@ -968,7 +1093,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             <p
               style={{ color: '#94a3b8', fontSize: '1rem', lineHeight: 1.6, marginBottom: '2rem' }}
             >
-              Understand pipeline health, summarize customer conversations, surface important activity, and find useful context without leaving the workspace.
+              Understand pipeline health, summarize customer conversations, surface important
+              activity, and find useful context without leaving the workspace.
             </p>
 
             {/* Prompt Suggestion Chips */}
@@ -1012,7 +1138,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </div>
 
             {/* Permission Guard Badges */}
-            <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
+            <div
+              style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap' }}
+            >
               <div
                 style={{
                   display: 'inline-flex',
@@ -1118,7 +1246,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             From First Impression to Lasting Relationship
           </h2>
           <p style={{ color: '#64748b', fontSize: '1rem', lineHeight: 1.6 }}>
-            A unified, predictable revenue and customer engine connecting every touchpoint across your sales, operations, and service teams.
+            A unified, predictable revenue and customer engine connecting every touchpoint across
+            your sales, operations, and service teams.
           </p>
         </div>
 
@@ -1291,7 +1420,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               Enterprise-Grade Security as a Trust Attribute
             </h2>
             <p style={{ color: '#64748b', fontSize: '0.9375rem', lineHeight: 1.6 }}>
-              Built from the ground up for organizations that cannot compromise on security, compliance, or tenant data isolation.
+              Built from the ground up for organizations that cannot compromise on security,
+              compliance, or tenant data isolation.
             </p>
           </div>
 
@@ -1411,9 +1541,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             Collaborate Across Your Entire Organization
           </h2>
           <p
-            style={{ color: '#64748b', fontSize: '1rem', maxWidth: '640px', margin: '0 auto 3rem', lineHeight: 1.6 }}
+            style={{
+              color: '#64748b',
+              fontSize: '1rem',
+              maxWidth: '640px',
+              margin: '0 auto 3rem',
+              lineHeight: 1.6,
+            }}
           >
-            Empower every department with role-specific views and strict separation of duties while preserving centralized administrative control.
+            Empower every department with role-specific views and strict separation of duties while
+            preserving centralized administrative control.
           </p>
 
           {/* Role Cards Grid */}
@@ -1431,7 +1568,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 desc: 'Manage leads, opportunities and revenue.',
                 badge: 'Revenue',
                 icon: <IconLeads size={22} color="#2563eb" />,
-                perms: ['Lead qualification & scoring', 'Deal pipeline management', 'Activity, call & meeting logs'],
+                perms: [
+                  'Lead qualification & scoring',
+                  'Deal pipeline management',
+                  'Activity, call & meeting logs',
+                ],
                 color: '#2563eb',
               },
               {
@@ -1439,7 +1580,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 desc: 'Resolve customer issues.',
                 badge: 'Service',
                 icon: <IconTickets size={22} color="#059669" />,
-                perms: ['Multi-channel ticket triage', 'Customer SLA management', 'Internal notes & escalations'],
+                perms: [
+                  'Multi-channel ticket triage',
+                  'Customer SLA management',
+                  'Internal notes & escalations',
+                ],
                 color: '#059669',
               },
               {
@@ -1447,7 +1592,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 desc: 'Monitor business performance.',
                 badge: 'Leadership',
                 icon: <IconBarChart size={22} color="#7c3aed" />,
-                perms: ['Pipeline velocity analytics', 'Revenue & target forecasting', 'Team performance visibility'],
+                perms: [
+                  'Pipeline velocity analytics',
+                  'Revenue & target forecasting',
+                  'Team performance visibility',
+                ],
                 color: '#7c3aed',
               },
               {
@@ -1455,7 +1604,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 desc: 'Coordinate workflows.',
                 badge: 'Operations',
                 icon: <IconBriefcase size={22} color="#d97706" />,
-                perms: ['Cross-functional workflows', 'Document vault governance', 'Business process alignment'],
+                perms: [
+                  'Cross-functional workflows',
+                  'Document vault governance',
+                  'Business process alignment',
+                ],
                 color: '#d97706',
               },
               {
@@ -1463,7 +1616,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 desc: 'Manage workspace configuration.',
                 badge: 'Governance',
                 icon: <IconShield size={22} color="#0f172a" />,
-                perms: ['User & team provisioning', 'Role & permission controls', 'Immutable audit trail review'],
+                perms: [
+                  'User & team provisioning',
+                  'Role & permission controls',
+                  'Immutable audit trail review',
+                ],
                 color: '#0f172a',
               },
             ].map((card) => (
@@ -1477,7 +1634,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: '1rem',
+                  }}
+                >
                   <div
                     style={{
                       width: '38px',
@@ -1505,13 +1669,37 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     {card.badge}
                   </span>
                 </div>
-                <h3 style={{ fontSize: '1.0625rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.35rem 0', letterSpacing: '0.02em' }}>
+                <h3
+                  style={{
+                    fontSize: '1.0625rem',
+                    fontWeight: 800,
+                    color: '#0f172a',
+                    margin: '0 0 0.35rem 0',
+                    letterSpacing: '0.02em',
+                  }}
+                >
                   {card.role}
                 </h3>
-                <p style={{ fontSize: '0.8125rem', color: '#2563eb', fontWeight: 600, margin: '0 0 0.75rem 0', lineHeight: 1.4 }}>
+                <p
+                  style={{
+                    fontSize: '0.8125rem',
+                    color: '#2563eb',
+                    fontWeight: 600,
+                    margin: '0 0 0.75rem 0',
+                    lineHeight: 1.4,
+                  }}
+                >
                   {card.desc}
                 </p>
-                <ul style={{ margin: 0, paddingLeft: '1.125rem', fontSize: '0.75rem', color: '#64748b', lineHeight: 1.5 }}>
+                <ul
+                  style={{
+                    margin: 0,
+                    paddingLeft: '1.125rem',
+                    fontSize: '0.75rem',
+                    color: '#64748b',
+                    lineHeight: 1.5,
+                  }}
+                >
                   {card.perms.map((p) => (
                     <li key={p}>{p}</li>
                   ))}
@@ -1523,7 +1711,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Pricing Section */}
-      <section style={{ padding: '6rem 2rem', maxWidth: '1200px', margin: '0 auto', borderTop: '1px solid #e2e8f0' }}>
+      <section
+        style={{
+          padding: '6rem 2rem',
+          maxWidth: '1200px',
+          margin: '0 auto',
+          borderTop: '1px solid #e2e8f0',
+        }}
+      >
         <div style={{ textAlign: 'center', maxWidth: '600px', margin: '0 auto 4rem' }}>
           <div
             style={{

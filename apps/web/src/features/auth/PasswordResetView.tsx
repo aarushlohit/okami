@@ -8,7 +8,10 @@ interface PasswordResetViewProps {
   isUpdateMode?: boolean;
 }
 
-export const PasswordResetView: React.FC<PasswordResetViewProps> = ({ onNavigate, isUpdateMode }) => {
+export const PasswordResetView: React.FC<PasswordResetViewProps> = ({
+  onNavigate,
+  isUpdateMode,
+}) => {
   const { resetPassword, updatePassword } = useAuth();
   const [email, setEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -20,7 +23,10 @@ export const PasswordResetView: React.FC<PasswordResetViewProps> = ({ onNavigate
 
   useEffect(() => {
     // Detect if we landed from a Supabase recovery email redirect
-    if (window.location.hash.includes('access_token') || window.location.pathname === '/reset-password') {
+    if (
+      window.location.hash.includes('access_token') ||
+      window.location.pathname === '/reset-password'
+    ) {
       setUpdateMode(true);
     }
   }, []);

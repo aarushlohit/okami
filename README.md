@@ -2,10 +2,10 @@
 
 A hands-on web security lab for students. It has two parts, run together:
 
-| Part | What it is | Port |
-|---|---|---|
-| **Okami CRM lab** (`backend/`, `apps/web/`) | A working CRM (leads, companies, contacts, deals, tickets, analytics, an AI assistant) that is **vulnerable on purpose**. Students attack it. | web 3000, API 3001 |
-| **Blue Moon Crowd Triage** (`triage-portal/`) | A bug-bounty style reporting site, **secure by design**. Students file reports, analysts triage them, points go on a leaderboard. | web 3003, API 3002 |
+| Part                                          | What it is                                                                                                                                    | Port               |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| **Okami CRM lab** (`backend/`, `apps/web/`)   | A working CRM (leads, companies, contacts, deals, tickets, analytics, an AI assistant) that is **vulnerable on purpose**. Students attack it. | web 3000, API 3001 |
+| **Blue Moon Crowd Triage** (`triage-portal/`) | A bug-bounty style reporting site, **secure by design**. Students file reports, analysts triage them, points go on a leaderboard.             | web 3003, API 3002 |
 
 The loop: a student finds a bug in the CRM, reports it on the triage site with a PoC video, and an analyst triages it. When the
 analyst marks it **Triaged**, the triage site can patch that bug in the live CRM, so the next student has to find something else.

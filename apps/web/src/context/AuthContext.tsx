@@ -35,7 +35,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-
 const getStoredSession = (): AuthData | null => {
   try {
     const raw = localStorage.getItem('bm_session');
@@ -101,7 +100,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             email: backendData.user?.email || backendData.email || email,
             firstName: backendData.user?.firstName || email.split('@')[0],
             lastName: backendData.user?.lastName || '',
-            isSuperAdmin: backendData.user?.role === 'super_admin' || backendData.role === 'super_admin',
+            isSuperAdmin:
+              backendData.user?.role === 'super_admin' || backendData.role === 'super_admin',
           },
           organization: {
             id: backendData.user?.organizationId || 'org_' + Date.now().toString(36),
@@ -110,8 +110,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           },
           role: {
             id: `role_${Date.now().toString(36)}`,
-            name: backendData.user?.role?.charAt(0).toUpperCase() + backendData.user?.role?.slice(1) || 'Viewer',
-            permissions: backendData.user?.role === 'super_admin' ? ['*'] : backendData.user?.role === 'manager' ? ['leads:read', 'leads:write', 'deals:read', 'deals:write'] : ['leads:read', 'contacts:read', 'deals:read'],
+            name:
+              backendData.user?.role?.charAt(0).toUpperCase() + backendData.user?.role?.slice(1) ||
+              'Viewer',
+            permissions:
+              backendData.user?.role === 'super_admin'
+                ? ['*']
+                : backendData.user?.role === 'manager'
+                  ? ['leads:read', 'leads:write', 'deals:read', 'deals:write']
+                  : ['leads:read', 'contacts:read', 'deals:read'],
           },
           memberships: [
             {
@@ -127,7 +134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('bm_token', backendData.token);
         return { success: true };
       }
-      
+
       return { success: false, error: res.error?.message || 'Login failed' };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Network error during login';
@@ -179,18 +186,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         organization: {
           id: newOrgId,
           name: params.organizationName,
-          slug: params.organizationName.toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 30),
+          slug: params.organizationName
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, '-')
+            .slice(0, 30),
         },
         role: {
           id: `role_${Date.now().toString(36)}`,
-          name: params.role === 'super_admin' ? 'Super Admin' : params.role === 'manager' ? 'Manager' : 'Viewer',
-          permissions: params.role === 'super_admin' ? ['*'] : params.role === 'manager' ? ['leads:read', 'leads:write', 'deals:read', 'deals:write'] : ['leads:read', 'contacts:read', 'deals:read'],
+          name:
+            params.role === 'super_admin'
+              ? 'Super Admin'
+              : params.role === 'manager'
+                ? 'Manager'
+                : 'Viewer',
+          permissions:
+            params.role === 'super_admin'
+              ? ['*']
+              : params.role === 'manager'
+                ? ['leads:read', 'leads:write', 'deals:read', 'deals:write']
+                : ['leads:read', 'contacts:read', 'deals:read'],
         },
         memberships: [
           {
             organizationId: newOrgId,
             organizationName: params.organizationName,
-            organizationSlug: params.organizationName.toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 30),
+            organizationSlug: params.organizationName
+              .toLowerCase()
+              .replace(/[^a-z0-9]/g, '-')
+              .slice(0, 30),
             roleId: `role_${Date.now().toString(36)}`,
           },
         ],
@@ -247,7 +270,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('bm_session', JSON.stringify(res.data));
         return { success: true };
       }
-      
+
       // Offline fallback
       if (authData) {
         const membership = authData.memberships.find((m) => m.organizationId === organizationId);

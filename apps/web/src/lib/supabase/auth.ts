@@ -10,7 +10,12 @@ export interface SupabaseAuthResult {
 export function formatSupabaseError(err: unknown): string {
   if (!err) return 'An unexpected error occurred';
   if (typeof err === 'string') return err;
-  if (err && typeof err === 'object' && 'message' in err && typeof (err as { message: unknown }).message === 'string') {
+  if (
+    err &&
+    typeof err === 'object' &&
+    'message' in err &&
+    typeof (err as { message: unknown }).message === 'string'
+  ) {
     const msg = (err as { message: string }).message;
     if (msg.includes('Invalid login credentials')) {
       return 'Invalid email address or password. Please verify your credentials.';
@@ -43,23 +48,21 @@ export async function supabaseSignIn(email: string, pass: string): Promise<Supab
     const userId = authResult.user.id;
 
     // Fetch user profile
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single();
+    const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single();
 
     // Fetch memberships and organization details
     const { data: membershipsData } = await supabase
       .from('organization_memberships')
-      .select(`
+      .select(
+        `
         id,
         organization_id,
         role_id,
         status,
         organizations (id, name, slug),
         roles (id, name, permissions:role_permissions(permissions(code)))
-      `)
+      `,
+      )
       .eq('user_id', userId)
       .eq('status', 'ACTIVE');
 
@@ -77,7 +80,9 @@ export async function supabaseSignIn(email: string, pass: string): Promise<Supab
       slug: primaryMembership?.organizations?.slug || 'workspace',
     };
 
-    const rolePerms = (primaryMembership?.roles?.permissions || []).map((p: any) => p.permissions?.code).filter(Boolean);
+    const rolePerms = (primaryMembership?.roles?.permissions || [])
+      .map((p: any) => p.permissions?.code)
+      .filter(Boolean);
     const role: Role = {
       id: primaryMembership?.roles?.id || 'role_member',
       name: primaryMembership?.roles?.name || 'Member',
@@ -87,7 +92,8 @@ export async function supabaseSignIn(email: string, pass: string): Promise<Supab
     const user: User = {
       id: userId,
       email: authResult.user.email || email,
-      firstName: profile?.first_name || authResult.user.user_metadata?.first_name || email.split('@')[0],
+      firstName:
+        profile?.first_name || authResult.user.user_metadata?.first_name || email.split('@')[0],
       lastName: profile?.last_name || authResult.user.user_metadata?.last_name || '',
       avatarUrl: profile?.avatar_url,
       isSuperAdmin: profile?.is_super_admin || false,
@@ -224,7 +230,9 @@ export async function supabaseSignOut(): Promise<void> {
   await supabase.auth.signOut();
 }
 
-export async function supabaseResetPassword(email: string): Promise<{ success: boolean; error?: string }> {
+export async function supabaseResetPassword(
+  email: string,
+): Promise<{ success: boolean; error?: string }> {
   try {
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
@@ -236,7 +244,9 @@ export async function supabaseResetPassword(email: string): Promise<{ success: b
   }
 }
 
-export async function supabaseUpdatePassword(newPassword: string): Promise<{ success: boolean; error?: string }> {
+export async function supabaseUpdatePassword(
+  newPassword: string,
+): Promise<{ success: boolean; error?: string }> {
   try {
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) return { success: false, error: formatSupabaseError(error) };
