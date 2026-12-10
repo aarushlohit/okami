@@ -26,7 +26,7 @@ async function fix(action, ids) {
 (async () => {
   const lr = await fetch(BASE + '/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Internal': 'true' }, body: JSON.stringify({ username: process.env.VERIFY_USER, password: process.env.VERIFY_PASS }) });
   TOKEN = (await lr.json()).data.token;
-  const list = labs.defs.filter((d) => d.id.startsWith(only));
+  const list = labs.defs.filter((d) => d.id.startsWith(only) && !d.browser); // browser instances: verify-xss.py
   const fixes = [...new Set(list.map((d) => d.fix))];
   await fix('reset', []);
   let pass = 0; const bad = [];
@@ -34,7 +34,7 @@ async function fix(action, ids) {
   for (const d of list) {
     firstReq = null;
     let got = null; try { got = await d.solve(call); } catch (e) { got = 'ERR ' + e.message; }
-    const key = d.sub + '|' + firstReq;
+    const key = d.sub + '|' + String(firstReq).split(d.id).join('<id>');
     if (seen.has(key)) dupes.push(d.id + '==' + seen.get(key)); else seen.set(key, d.id);
     if (got === d.flag) pass++; else bad.push(d.id + ' vulnerable-run got ' + String(got).slice(0, 40));
   }
