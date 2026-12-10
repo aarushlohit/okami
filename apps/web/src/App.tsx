@@ -26,17 +26,8 @@ import { AnalyticsView } from './features/analytics/AnalyticsView';
 import { AiAssistantView } from './features/ai/AiAssistantView';
 import { SettingsView } from './features/settings/SettingsView';
 
-// Student Security Lab Views
-import { SecurityLabOverviewView } from './features/securityLab/SecurityLabOverviewView';
-import { SecurityLabScopeView } from './features/securityLab/SecurityLabScopeView';
-import { SecurityLabRoeView } from './features/securityLab/SecurityLabRoeView';
-import { SecurityLabFindingsView } from './features/securityLab/SecurityLabFindingsView';
-import { SecurityLabNewFindingView } from './features/securityLab/SecurityLabNewFindingView';
-import { SecurityLabFindingDetailView } from './features/securityLab/SecurityLabFindingDetailView';
 
-type ViewParams = { findingId?: string };
-
-const viewToPath = (view: NavView, params?: ViewParams): string => {
+const viewToPath = (view: NavView): string => {
   switch (view) {
     case 'landing':
       return '/';
@@ -80,26 +71,12 @@ const viewToPath = (view: NavView, params?: ViewParams): string => {
       return '/ai';
     case 'settings':
       return '/settings';
-    case 'security-lab':
-      return '/security-lab';
-    case 'security-lab-scope':
-      return '/security-lab/scope';
-    case 'security-lab-roe':
-      return '/security-lab/roe';
-    case 'security-lab-findings':
-      return '/security-lab/findings';
-    case 'security-lab-finding-new':
-      return '/security-lab/findings/new';
-    case 'security-lab-finding-detail':
-      return params?.findingId
-        ? `/security-lab/findings/${params.findingId}`
-        : '/security-lab/findings';
     default:
       return '/dashboard';
   }
 };
 
-const pathToView = (pathname: string): { view: NavView; findingId?: string } => {
+const pathToView = (pathname: string): { view: NavView } => {
   const clean = pathname.replace(/\/$/, '') || '/';
   if (clean === '/' || clean === '') return { view: 'landing' };
   if (clean === '/login') return { view: 'login' };
@@ -123,15 +100,6 @@ const pathToView = (pathname: string): { view: NavView; findingId?: string } => 
   if (clean === '/analytics') return { view: 'analytics' };
   if (clean === '/ai') return { view: 'ai' };
   if (clean === '/settings') return { view: 'settings' };
-  if (clean === '/security-lab') return { view: 'security-lab' };
-  if (clean === '/security-lab/scope') return { view: 'security-lab-scope' };
-  if (clean === '/security-lab/roe') return { view: 'security-lab-roe' };
-  if (clean === '/security-lab/findings') return { view: 'security-lab-findings' };
-  if (clean === '/security-lab/findings/new') return { view: 'security-lab-finding-new' };
-  if (clean.startsWith('/security-lab/findings/')) {
-    const id = clean.split('/security-lab/findings/')[1];
-    return { view: 'security-lab-finding-detail', findingId: id };
-  }
   return { view: 'dashboard' };
 };
 
@@ -141,19 +109,12 @@ const MainShell: React.FC = () => {
     const { view } = pathToView(window.location.pathname);
     return view;
   });
-  const [selectedFindingId, setSelectedFindingId] = useState<string | undefined>(() => {
-    const { findingId } = pathToView(window.location.pathname);
-    return findingId;
-  });
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   // Sync with browser URL navigation
-  const handleNavigate = (view: NavView, params?: ViewParams) => {
-    if (params?.findingId) {
-      setSelectedFindingId(params.findingId);
-    }
+  const handleNavigate = (view: NavView) => {
     setCurrentView(view);
-    const newPath = viewToPath(view, params);
+    const newPath = viewToPath(view);
     if (window.location.pathname !== newPath) {
       window.history.pushState(null, '', newPath);
     }
@@ -162,7 +123,6 @@ const MainShell: React.FC = () => {
   useEffect(() => {
     const onPopState = () => {
       const parsed = pathToView(window.location.pathname);
-      if (parsed.findingId) setSelectedFindingId(parsed.findingId);
       setCurrentView(parsed.view);
     };
     window.addEventListener('popstate', onPopState);
@@ -310,27 +270,6 @@ const MainShell: React.FC = () => {
           {currentView === 'activities' && <ActivitiesView />}
           {currentView === 'analytics' && <AnalyticsView />}
           {currentView === 'settings' && <SettingsView onNavigate={handleNavigate} />}
-
-          {/* Student Security Lab Views */}
-          {currentView === 'security-lab' && (
-            <SecurityLabOverviewView onNavigate={handleNavigate} />
-          )}
-          {currentView === 'security-lab-scope' && (
-            <SecurityLabScopeView onNavigate={handleNavigate} />
-          )}
-          {currentView === 'security-lab-roe' && <SecurityLabRoeView onNavigate={handleNavigate} />}
-          {currentView === 'security-lab-findings' && (
-            <SecurityLabFindingsView onNavigate={handleNavigate} />
-          )}
-          {currentView === 'security-lab-finding-new' && (
-            <SecurityLabNewFindingView onNavigate={handleNavigate} />
-          )}
-          {currentView === 'security-lab-finding-detail' && (
-            <SecurityLabFindingDetailView
-              findingId={selectedFindingId}
-              onNavigate={handleNavigate}
-            />
-          )}
         </main>
       </div>
 

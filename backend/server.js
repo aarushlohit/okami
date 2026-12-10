@@ -1617,11 +1617,6 @@ installCrmRoutes(app, {
   collections: { users, organizations, leads, deals, tickets, activities },
 });
 
-// ============================================================
-// SECURITY LAB (student finding workflow)
-// ============================================================
-const installSecurityLab = require('./security-lab');
-installSecurityLab(app, { authenticate, authorize });
 
 // ============================================================
 // GLOBAL ERROR HANDLERS

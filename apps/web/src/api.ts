@@ -501,48 +501,6 @@ export const aiApi = {
     }),
 };
 
-export const securityLabApi = {
-  getScope: () => request<import('./types').ScopeResponse>('/api/v1/security-lab/scope'),
-
-  getRoe: () => request<import('./types').RoeResponse>('/api/v1/security-lab/roe'),
-
-  listFindings: () => request<import('./types').StudentFinding[]>('/api/v1/security-lab/findings'),
-
-  getFinding: (id: string) =>
-    request<import('./types').StudentFinding>(`/api/v1/security-lab/findings/${id}`),
-
-  createFinding: (input: Partial<import('./types').StudentFinding> & { isDraft?: boolean }) =>
-    request<import('./types').StudentFinding>('/api/v1/security-lab/findings', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    }),
-
-  updateFinding: (id: string, input: Partial<import('./types').StudentFinding>) =>
-    request<import('./types').StudentFinding>(`/api/v1/security-lab/findings/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    }),
-
-  submitDraft: (id: string) =>
-    request<import('./types').StudentFinding>(`/api/v1/security-lab/findings/${id}/submit`, {
-      method: 'POST',
-    }),
-
-  reviseFinding: (
-    id: string,
-    input: {
-      reproductionSteps?: string[];
-      evidence?: import('./types').FindingEvidence[];
-      impact?: string;
-      remediation?: string;
-      notes?: string;
-    },
-  ) =>
-    request<import('./types').StudentFinding>(`/api/v1/security-lab/findings/${id}/revise`, {
-      method: 'POST',
-      body: JSON.stringify(input),
-    }),
-};
 
 export const tasksApi = {
   list: (params?: {

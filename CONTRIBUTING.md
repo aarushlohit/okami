@@ -10,7 +10,7 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 Before making any change, please keep the central architectural rule of Okami in mind:
 
-- **`backend/` and `apps/web/` (Okami CRM Lab):** Intentionally vulnerable for classroom training. New vulnerabilities or fixes must preserve the auto-fix toggle system (`backend/security-lab.js`, `POST /api/v1/admin/fixes/apply`, `POST /api/v1/admin/fixes/reset`) and remain verifiable via `backend/student_exploit_suite.py`.
+- **`backend/` and `apps/web/` (Okami CRM Lab):** Intentionally vulnerable for classroom training. New vulnerabilities or fixes must preserve the auto-fix toggle system (`FIX_CATALOG` in `backend/server.js`, `POST /api/v1/admin/fixes/apply`, `POST /api/v1/admin/fixes/reset`) and remain verifiable via `backend/student_exploit_suite.py`.
 - **`triage-portal/` (Blue Moon Crowd Triage):** **Secure by design.** Never introduce intentional vulnerabilities, hardcoded credentials, raw HTML rendering, or unauthenticated admin endpoints here.
 - **No Hardcoded Secrets or Accounts:** Never commit `.env`, `deploy/.env`, `.db/credentials.env`, private keys, or hardcoded user passwords.
 

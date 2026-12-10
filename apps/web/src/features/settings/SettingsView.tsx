@@ -6,7 +6,6 @@ import {
   IconUser,
   IconShield,
   IconBuilding,
-  IconLock,
   IconCheckCircle,
   IconAlertCircle,
 } from '../../components/icons/Icons';
@@ -23,9 +22,9 @@ interface SettingsViewProps {
   onNavigate?: (view: NavView) => void;
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
+export const SettingsView: React.FC<SettingsViewProps> = () => {
   const { authData, switchOrg } = useAuth();
-  const [activeTab, setActiveTab] = useState<'profile' | 'organization' | 'security' | 'system'>(
+  const [activeTab, setActiveTab] = useState<'profile' | 'organization' | 'security'>(
     'profile',
   );
 
@@ -129,7 +128,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
           { id: 'profile', label: 'Operator Profile', icon: <IconUser size={16} /> },
           { id: 'organization', label: 'Organization & Tenancy', icon: <IconBuilding size={16} /> },
           { id: 'security', label: 'Security & Permissions', icon: <IconShield size={16} /> },
-          { id: 'system', label: 'Lab & System Health', icon: <IconLock size={16} /> },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -712,101 +710,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {activeTab === 'system' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Security Laboratory & Architecture Navigation</CardTitle>
-              <CardDescription>
-                Authorized security testing portals and administrative consoles.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p
-                style={{
-                  fontSize: '0.875rem',
-                  color: '#475569',
-                  lineHeight: 1.6,
-                  margin: '0 0 1.5rem 0',
-                }}
-              >
-                BlueMoon Groups serves as a live cybersecurity laboratory. Students perform ethical,
-                authorized penetration testing against injected scenarios following strict Rules of
-                Engagement (RoE).
-              </p>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                  gap: '1rem',
-                }}
-              >
-                {onNavigate && (
-                  <>
-                    <div
-                      onClick={() => onNavigate('security-lab-scope')}
-                      style={{
-                        padding: '1.25rem',
-                        borderRadius: '10px',
-                        border: '1px solid #e2e8f0',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = '#2563eb';
-                        e.currentTarget.style.backgroundColor = '#f8fafc';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = '#e2e8f0';
-                        e.currentTarget.style.backgroundColor = '#ffffff';
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: '#0f172a' }}>
-                        Authorized Testing Scope &rarr;
-                      </div>
-                      <div
-                        style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '0.25rem' }}
-                      >
-                        View in-scope and out-of-scope targets, endpoints, and safe harbor
-                        declarations.
-                      </div>
-                    </div>
-
-                    <div
-                      onClick={() => onNavigate('security-lab-roe')}
-                      style={{
-                        padding: '1.25rem',
-                        borderRadius: '10px',
-                        border: '1px solid #e2e8f0',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = '#2563eb';
-                        e.currentTarget.style.backgroundColor = '#f8fafc';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = '#e2e8f0';
-                        e.currentTarget.style.backgroundColor = '#ffffff';
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: '#0f172a' }}>
-                        Rules of Engagement (RoE) &rarr;
-                      </div>
-                      <div
-                        style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '0.25rem' }}
-                      >
-                        Review permitted vulnerability research activities and disclosure standards.
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
     </div>
   );
 };

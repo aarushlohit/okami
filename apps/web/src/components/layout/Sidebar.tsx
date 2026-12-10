@@ -10,7 +10,6 @@ import {
   IconActivities,
   IconDocument,
   IconLogOut,
-  IconShield,
   IconBarChart,
   IconSettings,
   IconGitBranch,
@@ -39,13 +38,8 @@ export type NavView =
   | 'company'
   | 'login'
   | 'forgot-password'
-  | 'reset-password'
-  | 'security-lab'
-  | 'security-lab-scope'
-  | 'security-lab-roe'
-  | 'security-lab-findings'
-  | 'security-lab-finding-new'
-  | 'security-lab-finding-detail';
+  | 'reset-password';
+
 
 interface SidebarProps {
   currentView: NavView;
@@ -89,16 +83,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
     {
       title: 'ADMINISTRATION',
       items: [{ view: 'settings', label: 'Settings', icon: <IconSettings size={17} /> }],
-    },
-    {
-      title: 'INTERNAL',
-      items: [
-        {
-          view: 'security-lab',
-          label: 'Security Lab',
-          icon: <IconShield size={17} />,
-        },
-      ],
     },
   ];
 
@@ -193,9 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.125rem' }}>
               {group.items.map((item) => {
-                const isActive =
-                  currentView === item.view ||
-                  (item.view === 'security-lab' && currentView.startsWith('security-lab'));
+                const isActive = currentView === item.view;
 
                 return (
                   <button
