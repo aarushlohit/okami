@@ -12,9 +12,10 @@ CREATE DATABASE IF NOT EXISTS okami_lab    CHARACTER SET utf8mb4 COLLATE utf8mb4
 CREATE USER IF NOT EXISTS 'okami_crm'@'%'    IDENTIFIED BY '${CRM_PW}';
 CREATE USER IF NOT EXISTS 'okami_triage'@'%' IDENTIFIED BY '${TRI_PW}';
 CREATE USER IF NOT EXISTS 'okami_labro'@'%'  IDENTIFIED BY '${RO_PW}';
-GRANT ALL PRIVILEGES ON okami_crm.*    TO 'okami_crm'@'%';
-GRANT ALL PRIVILEGES ON okami_lab.*    TO 'okami_crm'@'%';
-GRANT ALL PRIVILEGES ON okami_triage.* TO 'okami_triage'@'%';
+-- Least privilege: the apps only create their own tables (IF NOT EXISTS) and read/write rows. No DROP/ALTER/GRANT.
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX ON okami_crm.*    TO 'okami_crm'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX ON okami_lab.*    TO 'okami_crm'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX ON okami_triage.* TO 'okami_triage'@'%';
 GRANT SELECT ON okami_lab.* TO 'okami_labro'@'%';
 FLUSH PRIVILEGES;
 SQL

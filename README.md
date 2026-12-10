@@ -257,8 +257,8 @@ To use an external MySQL/MariaDB server instead of `db/start-db.sh`, provision s
 | Endpoint                         | Auth                           | Purpose                                      |
 | -------------------------------- | ------------------------------ | -------------------------------------------- |
 | `GET /api/v1/fixes`              | Authenticated CRM user         | Lists currently patched bug classes          |
-| `POST /api/v1/admin/fixes/apply` | `X-Lab-Token` or `super_admin` | Patches a target vulnerability class         |
-| `POST /api/v1/admin/fixes/reset` | `X-Lab-Token` or `super_admin` | Restores all intentional CRM vulnerabilities |
+| `POST /api/v1/admin/fixes/apply` | `X-Lab-Token` only | Patches a target vulnerability class         |
+| `POST /api/v1/admin/fixes/reset` | `X-Lab-Token` only | Restores all intentional CRM vulnerabilities |
 
 Supported auto-fix classes: **SQL injection**, **command injection** (including `eval` and shell), **XSS**, **path traversal**, **broken access control**, **IDOR**, **secrets exposure**, **mass assignment**, and **security misconfiguration**. (Classes without a matching CRM flaw—such as SSRF, deserialization, or broken crypto—report `"no automatic fix"`.)
 

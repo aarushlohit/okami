@@ -111,7 +111,11 @@ const app = express();
 app.disable('x-powered-by');
 // Behind nginx (and optionally a TLS proxy) the client address comes from X-Forwarded-For.
 // TRUST_PROXY = number of proxy hops in front of this service (0 when it is reached directly).
-app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
+// A hop count ("1") or a CIDR/IP list ("10.213.77.0/24"). In Docker use the CIDR of the nginx network: then a
+// caller that reaches this port some other way (e.g. from the CRM container over fixlink) cannot forge
+// X-Forwarded-For to dodge the per-address rate limits.
+const TP = String(process.env.TRUST_PROXY || '0').trim();
+app.set('trust proxy', /^\d+$/.test(TP) ? Number(TP) : TP);
 app.use(helmet());
 const origins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3003,http://127.0.0.1:3003').split(',');
 app.use(cors({ origin: origins }));

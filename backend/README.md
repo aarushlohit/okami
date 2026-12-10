@@ -80,10 +80,10 @@ so the lab gets harder as the class progresses.
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/v1/fixes` | lists the bug classes that are currently patched |
-| `POST /api/v1/admin/fixes/apply` | patches a class (lab token or super admin) |
-| `POST /api/v1/admin/fixes/reset` | makes every bug exploitable again (lab token or super admin) |
+| `POST /api/v1/admin/fixes/apply` | patches a class (lab token only; a JWT, even a forged super_admin, is refused) |
+| `POST /api/v1/admin/fixes/reset` | makes every bug exploitable again (lab token only; a JWT, even a forged super_admin, is refused) |
 
-The lab token is sent as `X-Lab-Token` and must match `LAB_FIX_TOKEN` on both services.
+The lab token is sent as `X-Lab-Token`; the triage API holds `LAB_FIX_TOKEN`, the CRM holds only its SHA-256 (`LAB_FIX_TOKEN_SHA256`).
 
 ## Configuration
 
@@ -95,7 +95,7 @@ The lab token is sent as `X-Lab-Token` and must match `LAB_FIX_TOKEN` on both se
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `admin`, random | first-start administrator |
 | `DB_DRIVER` | `mysql` | `mysql`, `sqlite` or `mongo`, chosen explicitly. There is no fallback and no in-memory mode. |
 | `JWT_SECRET` | weak on purpose | token signing secret |
-| `LAB_FIX_TOKEN` | none (fix API needs a signed-in admin) | shared with the triage API for auto-fix |
+| `LAB_FIX_TOKEN_SHA256` | none (fix API closed) | SHA-256 of the lab token; the CRM never holds the raw token |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001` | CORS origins |
 | `CRM_RATE_LIMIT` | `200` (Docker: `1500`) | requests per 15 minutes per client key. Deliberately bypassable (a lab flaw), but a class sharing one network needs it well above 200 |
 

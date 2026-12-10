@@ -48,6 +48,11 @@ ENV
   echo "  CRM admin:     ${CRM_ADMIN_EMAIL:-admin@okami.ai}  /  $CRM_ADMIN_PW"
   echo "  (no student accounts exist: students sign up themselves)"
 fi
+# The CRM only gets the SHA-256 of the fix token (see docker-compose.yml). Add it to older deploy/.env files too.
+if ! grep -q '^LAB_FIX_TOKEN_SHA256=' "$ENVF"; then
+  TOK="$(grep '^LAB_FIX_TOKEN=' "$ENVF" | cut -d= -f2-)"
+  printf 'LAB_FIX_TOKEN_SHA256=%s\n' "$(printf '%s' "$TOK" | sha256sum | cut -d' ' -f1)" >> "$ENVF"
+fi
 docker compose --env-file "$ENVF" up -d --build "$@"
 docker compose --env-file "$ENVF" ps
 set -a; . "$ENVF"; set +a

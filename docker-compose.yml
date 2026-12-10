@@ -21,6 +21,7 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run deploy/up.sh to create deploy/.env}
+      MYSQL_ROOT_HOST: localhost   # root only over the local socket; the CRM container cannot even try it
       CRM_DB_PASSWORD: ${CRM_DB_PASSWORD:?}
       TRIAGE_DB_PASSWORD: ${TRIAGE_DB_PASSWORD:?}
       LAB_RO_PASSWORD: ${LAB_RO_PASSWORD:?}
@@ -52,7 +53,8 @@ services:
       MYSQL_LAB_DATABASE: okami_lab
       LAB_RO_USER: okami_labro
       LAB_RO_PASSWORD: ${LAB_RO_PASSWORD:?}
-      LAB_FIX_TOKEN: ${LAB_FIX_TOKEN:?}
+      # Only the hash: code execution inside this container must not reveal the token that controls the fixes.
+      LAB_FIX_TOKEN_SHA256: ${LAB_FIX_TOKEN_SHA256:?run deploy/up.sh (it adds this to deploy/.env)}
       CRM_RATE_LIMIT: ${CRM_RATE_LIMIT:-1500}
       ADMIN_EMAIL: ${CRM_ADMIN_EMAIL:?}
       ADMIN_PASSWORD: ${CRM_ADMIN_PASSWORD:?}
@@ -63,7 +65,8 @@ services:
         condition: service_healthy
     networks: [crm_front, db_crm, fixlink]
     read_only: true
-    tmpfs: [/tmp]
+    # Students get a shell here: nothing written to /tmp may be executed.
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m"]
     volumes:
       - crm_uploads:/app/uploads
     cap_drop: [ALL]
@@ -90,7 +93,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: "3002"
-      TRUST_PROXY: ${TRUST_PROXY:-1}
+      TRUST_PROXY: ${TRIAGE_FRONT_SUBNET:-10.213.77.0/24}   # only nginx's network may set X-Forwarded-For
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_SSL: "1"
@@ -135,7 +138,9 @@ services:
 networks:
   public: {}
   crm_front: { internal: true }
-  triage_front: { internal: true }
+  triage_front:
+    internal: true
+    ipam: { config: [{ subnet: "${TRIAGE_FRONT_SUBNET:-10.213.77.0/24}" }] }
   db_crm: { internal: true }
   db_triage: { internal: true }
   fixlink: { internal: true }

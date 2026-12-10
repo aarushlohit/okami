@@ -1586,15 +1586,25 @@ app.post('/api/v1/admin/seed-data', authenticate, authorize(['super_admin']), fu
 // ============================================================
 // FIX API
 // ============================================================
+// The fix API controls the whole class's lab state, so it is NEVER reachable with a JWT: students are
+// expected to forge super_admin tokens and to get code execution here. Only the lab token works, and this
+// process holds just its SHA-256 (LAB_FIX_TOKEN_SHA256), so reading env/proc via the RCE bugs does not
+// reveal a usable token. LAB_FIX_TOKEN (raw) is still accepted for local dev setups.
 function labTokenOk(req) {
-  const given = Buffer.from(String(req.headers['x-lab-token'] || ''));
-  if (!process.env.LAB_FIX_TOKEN) return false; // no token configured: only a signed-in super_admin may use the fix API
-  const want = Buffer.from(process.env.LAB_FIX_TOKEN);
-  return given.length === want.length && require('crypto').timingSafeEqual(given, want);
+  const crypto = require('crypto');
+  const given = String(req.headers['x-lab-token'] || '');
+  const wantHash = process.env.LAB_FIX_TOKEN_SHA256
+    ? Buffer.from(String(process.env.LAB_FIX_TOKEN_SHA256).toLowerCase(), 'hex')
+    : process.env.LAB_FIX_TOKEN
+      ? crypto.createHash('sha256').update(process.env.LAB_FIX_TOKEN).digest()
+      : null;
+  if (!wantHash || wantHash.length !== 32) return false; // not configured: fix API is closed
+  const givenHash = crypto.createHash('sha256').update(given).digest();
+  return crypto.timingSafeEqual(givenHash, wantHash);
 }
 function fixAuth(req, res, next) {
   if (labTokenOk(req)) return next();
-  return authenticate(req, res, function() { return authorize(['super_admin'])(req, res, next); });
+  return res.status(403).json({ success: false, error: { code: 'INSUFFICIENT_PERMISSIONS', message: 'The fix API requires the lab token' } });
 }
 function fixList() {
   return Object.keys(FIX_CATALOG).map(function(id) {
