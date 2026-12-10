@@ -53,6 +53,11 @@ if ! grep -q '^LAB_FIX_TOKEN_SHA256=' "$ENVF"; then
   TOK="$(grep '^LAB_FIX_TOKEN=' "$ENVF" | cut -d= -f2-)"
   printf 'LAB_FIX_TOKEN_SHA256=%s\n' "$(printf '%s' "$TOK" | sha256sum | cut -d' ' -f1)" >> "$ENVF"
 fi
+# The CRM has no signup. One staff login (sam.rivera@okami.ai) has a common password for students to crack.
+if ! grep -q '^CRM_STAFF_PASSWORD=' "$ENVF"; then
+  WEAK=(welcome123 password123 letmein123 qwerty123 iloveyou1)
+  printf 'CRM_STAFF_PASSWORD=%s\n' "${WEAK[$((RANDOM % ${#WEAK[@]}))]}" >> "$ENVF"
+fi
 docker compose --env-file "$ENVF" up -d --build "$@"
 docker compose --env-file "$ENVF" ps
 set -a; . "$ENVF"; set +a

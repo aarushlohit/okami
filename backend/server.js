@@ -126,7 +126,7 @@ const FIX_CATALOG = {
   idor: 'Reading other users\' records by id',
   access: 'Missing authorization checks',
   secrets: 'Secrets and credentials leaked in responses',
-  mass: 'Mass assignment (signup role, lead and deal fields)',
+  mass: 'Mass assignment (lead and deal fields)',
   config: 'CORS, stack traces and rate-limit bypass'
 };
 function isFixed(id) { return fixes.some(function(f) { return f.id === id; }); }
@@ -607,6 +607,42 @@ app.get('/api/v1/bug-catalog', authenticate, function(req, res) {
   });
 });
 
+// ------------------------------------------------------------
+// BlueMoon staff (the fictional company's employees). Students get no account: the way in is recon on
+// /api/v1/public/team, then guessing the weak password of ONE staff login (the rest are strong and random).
+// From there: path traversal reads the app secret, a forged token becomes super_admin, and so on.
+// CRM_STAFF_PASSWORD (set by deploy/up.sh) picks the weak password; it is a common one on purpose.
+// ------------------------------------------------------------
+const WEAK_STAFF_PASSWORD = process.env.CRM_STAFF_PASSWORD || 'welcome123';
+const STAFF = [
+  { user: 'maya.chen',    firstName: 'Maya',   lastName: 'Chen',    role: 'manager', title: 'Head of Sales',      weak: false },
+  { user: 'dev.patel',    firstName: 'Dev',    lastName: 'Patel',   role: 'analyst', title: 'Revenue Analyst',    weak: false },
+  { user: 'lena.novak',   firstName: 'Lena',   lastName: 'Novak',   role: 'user',    title: 'Support Lead',       weak: false },
+  { user: 'sam.rivera',   firstName: 'Sam',    lastName: 'Rivera',  role: 'user',    title: 'Sales Intern',       weak: true  }
+];
+function staffEmail(s) { return s.user + '@' + EMAIL_DOMAIN; }
+function ensureStaff() {
+  let added = 0;
+  STAFF.forEach(function(st) {
+    if (users.some(function(u) { return u.email === staffEmail(st); })) return;
+    users.push({
+      id: 'staff-' + st.user,
+      email: staffEmail(st),
+      password: st.weak ? WEAK_STAFF_PASSWORD : require('crypto').randomBytes(18).toString('base64url'),  // plain text: deliberate lab flaw
+      firstName: st.firstName, lastName: st.lastName, role: st.role,
+      isActive: true, organizationId: 'org1', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    });
+    added++;
+  });
+  return added;
+}
+// ❌ VULNERABILITY: the company "team page" API is public and lists every staff login name.
+app.get('/api/v1/public/team', function(req, res) {
+  res.json({ success: true, data: { company: 'BlueMoon Groups', team: STAFF.map(function(st) {
+    return { name: st.firstName + ' ' + st.lastName, title: st.title, email: staffEmail(st) };
+  }) } });
+});
+
 // Public catalog - First 50 entries (no auth)
 app.get('/api/v1/public/catalog', function(req, res) {
   res.json({
@@ -679,87 +715,8 @@ app.post('/api/v1/auth/login', async function(req, res) {
   });
 });
 
-// Register
-app.post('/api/v1/auth/register', async function(req, res) {
-  const { password, firstName, lastName, role } = req.body;
-  const email = toOkamiEmail(req.body.username || req.body.email);
-
-  if (!email || !password || !firstName || !lastName) {
-    return res.status(400).json({
-      status: 'error',
-      error: { code: 'VALIDATION_ERROR', message: 'All required fields must be provided' }
-    });
-  }
-
-  if (!validateEmail(email)) {
-    return res.status(400).json({
-      status: 'error',
-      error: { code: 'VALIDATION_ERROR', message: 'Invalid email format' }
-    });
-  }
-
-  if (email.split('@')[1] !== EMAIL_DOMAIN) {
-    return res.status(400).json({
-      status: 'error',
-      error: { code: 'VALIDATION_ERROR', message: 'Email must be <username>@' + EMAIL_DOMAIN }
-    });
-  }
-
-  if (password.length < 8 || password.length > 128) {
-    return res.status(400).json({
-      status: 'error',
-      error: { code: 'VALIDATION_ERROR', message: 'Password must be 8-128 characters' }
-    });
-  }
-
-  const existingUser = users.find(u => u.email === email.toLowerCase());
-  if (existingUser) {
-    return res.status(409).json({
-      status: 'error',
-      error: { code: 'DUPLICATE_EMAIL', message: 'An account with this email already exists' }
-    });
-  }
-
-  // Determine role - default to 'user' if not provided
-  const ALLOWED_ROLES = ['viewer', 'analyst', 'manager', 'student', 'super_admin'];
-  const requestedRole = String(role || 'user').toLowerCase();
-  const userRole = isFixed('mass') ? 'student' : (ALLOWED_ROLES.includes(requestedRole) ? requestedRole : 'user');
-
-  // ❌ VULNERABILITY: Storing plain text password
-  const newUser = {
-    id: 'u' + Date.now(),
-    email: email.toLowerCase(),
-    password: password,  // ❌ Plain text!
-    firstName: sanitizeString(firstName),
-    lastName: sanitizeString(lastName),
-    role: userRole,
-    isActive: true,
-    organizationId: 'org1',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  users.push(newUser);
-
-  const token = jwt.sign(
-    { id: newUser.id, email: newUser.email, role: newUser.role },
-    jwtSecret,
-    { expiresIn: '24h' }
-  );
-
-  return res.status(201).json({
-    status: 'success',
-    data: {
-      token: token,
-      user: {
-        id: newUser.id,
-        email: newUser.email,
-        firstName: newUser.firstName,
-        lastName: newUser.lastName,
-        role: newUser.role
-      }
-    }
-  });
-});
+// There is NO self-registration. The CRM belongs to a fictional company (BlueMoon Groups) and students are
+// outsiders: they must get in by attacking it. See ensureStaff() and /api/v1/public/team.
 
 // ============================================================
 // CRM ROUTES
@@ -1711,6 +1668,8 @@ async function bootstrap() {
       await db.flushAll();
       console.log('[OKAMI] Mock CRM records written to ' + db.getDriver());
     }
+
+    if (ensureStaff()) { db.invalidateAll(); await db.flushAll(); console.log('[OKAMI] BlueMoon staff accounts created'); }
 
     // The AI-leak lab reveals the administrator's credentials. On a restart the admin comes from the
     // database (seedData only runs on an empty one), so read them from the stored account.

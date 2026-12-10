@@ -441,34 +441,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onNavigate }) => {
                 <span>→</span>
               </button>
 
-              {/* Don't have an account? Create a workspace */}
-              {onNavigate && (
-                <div
-                  style={{
-                    textAlign: 'center',
-                    marginTop: '0.75rem',
-                    fontSize: '0.75rem',
-                    color: '#64748b',
-                  }}
-                >
-                  Don&apos;t have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('signup')}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#2563eb',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      padding: 0,
-                      fontSize: '0.75rem',
-                    }}
-                  >
-                    Create a workspace
-                  </button>
-                </div>
-              )}
+
             </form>
           </div>
         </div>

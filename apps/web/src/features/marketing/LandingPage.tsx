@@ -179,7 +179,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             Sign in
           </button>
           <button
-            onClick={() => onNavigate('signup')}
+            onClick={() => onNavigate('login')}
             style={{
               backgroundColor: '#0f172a',
               color: '#ffffff',
@@ -198,7 +198,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e293b')}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#0f172a')}
           >
-            <span>Start free</span>
+            <span>Sign in</span>
             <span style={{ fontSize: '0.85rem' }}>→</span>
           </button>
         </div>
@@ -270,7 +270,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             }}
           >
             <button
-              onClick={() => onNavigate('signup')}
+              onClick={() => onNavigate('login')}
               style={{
                 backgroundColor: '#0f172a',
                 color: '#ffffff',
@@ -289,7 +289,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e293b')}
               onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#0f172a')}
             >
-              <span>Start free</span>
+              <span>Sign in</span>
               <span style={{ fontSize: '0.95rem' }}>→</span>
             </button>
 
@@ -1767,7 +1767,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 'Encrypted Document Storage',
                 'PostgreSQL RLS Tenant Isolation',
               ],
-              cta: 'Start Free Trial',
+              cta: 'Sign in',
             },
             {
               name: 'Professional',
@@ -1783,7 +1783,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 'Role-Based Access Controls (RBAC)',
                 'Real-Time WebSocket Sync',
               ],
-              cta: 'Start Free Trial',
+              cta: 'Sign in',
               featured: true,
             },
             {
@@ -1881,7 +1881,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 ))}
               </div>
               <button
-                onClick={() => onNavigate('signup')}
+                onClick={() => onNavigate('login')}
                 style={{
                   width: '100%',
                   backgroundColor: plan.featured ? '#2563eb' : '#f8fafc',
@@ -1930,7 +1930,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             <button
-              onClick={() => onNavigate('signup')}
+              onClick={() => onNavigate('login')}
               style={{
                 backgroundColor: '#2563eb',
                 color: '#ffffff',

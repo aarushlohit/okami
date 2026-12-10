@@ -18,7 +18,7 @@ It prints the two links and the generated triage **admin** and **analyst** passw
 | Triage (secure, where students report) | `http://<server-ip>:3003` |
 | CRM lab (intentionally vulnerable, what they attack) | `http://<server-ip>:3000` |
 
-Keep `deploy/.env`. It holds the database passwords. Students register themselves on both sites with just a username.
+Keep `deploy/.env`. It holds the database passwords. Students register themselves on the triage site only. The CRM has no signup: they must hack in (see the main README); do not give them any CRM login.
 
 ## 2. Firewall: do this, it matters
 

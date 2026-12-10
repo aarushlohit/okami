@@ -9,7 +9,6 @@ import { GlobalSearchModal } from './components/search/GlobalSearchModal';
 import { LandingPage } from './features/marketing/LandingPage';
 import { MarketingSubPages } from './features/marketing/MarketingSubPages';
 import { LoginView } from './features/auth/LoginView';
-import { SignupView } from './features/auth/SignupView';
 import { PasswordResetView } from './features/auth/PasswordResetView';
 
 // CRM Views
@@ -43,8 +42,6 @@ const viewToPath = (view: NavView, params?: ViewParams): string => {
       return '/';
     case 'login':
       return '/login';
-    case 'signup':
-      return '/signup';
     case 'forgot-password':
       return '/forgot-password';
     case 'reset-password':
@@ -106,7 +103,7 @@ const pathToView = (pathname: string): { view: NavView; findingId?: string } => 
   const clean = pathname.replace(/\/$/, '') || '/';
   if (clean === '/' || clean === '') return { view: 'landing' };
   if (clean === '/login') return { view: 'login' };
-  if (clean === '/signup') return { view: 'signup' };
+  if (clean === '/signup') return { view: 'login' }; // self-registration was removed
   if (clean === '/forgot-password') return { view: 'forgot-password' };
   if (clean === '/reset-password') return { view: 'reset-password' };
   if (clean === '/product') return { view: 'product' };
@@ -235,10 +232,6 @@ const MainShell: React.FC = () => {
     currentView === 'company'
   ) {
     return <MarketingSubPages page={currentView} onNavigate={handleNavigate} />;
-  }
-
-  if (currentView === 'signup') {
-    return <SignupView onNavigate={handleNavigate} />;
   }
 
   if (currentView === 'forgot-password') {

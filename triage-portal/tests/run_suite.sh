@@ -12,7 +12,7 @@ set -a; . "$CRED"; set +a
 PORT="${TRIAGE_TEST_PORT:-3012}"
 rand() { head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 export TEST_PASSWORD="$(rand)" TRIAGE_ADMIN_PW="$(rand)" TRIAGE_ADMIN_USERNAME=admin
-export CRM_TEST_USER="crmtest$(rand | head -c 8)"
+export CRM_TEST_USER="${CRM_TEST_USER:-sam.rivera}" CRM_TEST_PW="${CRM_TEST_PW:-${CRM_STAFF_PASSWORD:-welcome123}}"   # the CRM has no signup: use the weak staff login
 export TRIAGE_API="http://localhost:$PORT" CRM_API="${CRM_API:-http://localhost:3001}"
 SUITES=("$@"); [ ${#SUITES[@]} -eq 0 ] && SUITES=(test_triage.py e2e_triage.py test_poc_attach.py test_strikes.py)
 for s in "${SUITES[@]}"; do

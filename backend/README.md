@@ -30,12 +30,13 @@ Check it is up: `curl http://localhost:3001/api/v1/health`.
 
 ## Accounts
 
-Sign in with just a username: `admin` becomes `admin@okami.ai`. Other email domains are refused at signup.
+Sign in with just a username: `admin` becomes `admin@okami.ai`. Other email domains are refused.
 
-No account is pre-made except the administrator, who is created on first start from `ADMIN_EMAIL` and
+There is no signup. Accounts that exist: the administrator, plus four fictional BlueMoon staff
+(`maya.chen`, `dev.patel`, `lena.novak` with random passwords, and `sam.rivera` with the weak password
+`CRM_STAFF_PASSWORD`). The staff names are public on `GET /api/v1/public/team`. The administrator is created on first start from `ADMIN_EMAIL` and
 `ADMIN_PASSWORD`. If no password is set, a random one is generated and printed once in the server log
-(`start-lab.sh` and `deploy/up.sh` set it for you and show where it is stored). Students register from the
-sign-in screen.
+(`start-lab.sh` and `deploy/up.sh` set it for you and show where it is stored). Students are given no login.
 
 ## What students can find
 

@@ -100,7 +100,7 @@ except Exception as e:  # noqa: BLE001
 
 student = login(TRI, "student", TEST_PW)
 admin = login(TRI, ADMIN_USER, ADMIN_PW)
-crm_student = login(CRM, os.environ["CRM_TEST_USER"], TEST_PW)
+crm_student = login(CRM, os.environ["CRM_TEST_USER"], os.environ.get("CRM_TEST_PW", TEST_PW))
 call(CRM, "POST", "/api/v1/admin/fixes/reset", headers={"X-Lab-Token": LAB_TOKEN})
 
 

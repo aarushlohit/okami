@@ -42,9 +42,5 @@ for name, first in (("student", "Test"), ("analyst", "Analyst")):
         st, d = call(TRI, "POST", f"/api/v1/triage/admin/users/{d['data']['user']['id']}/role", admin, {"role": "analyst"})
         if st != 200:
             sys.exit(f"bootstrap: could not promote analyst: {st} {d}")
-crm = os.environ.get("CRM_API")
-if crm:
-    st, d = call(crm, "POST", "/api/v1/auth/register", body={"username": os.environ["CRM_TEST_USER"], "password": PW, "firstName": "Test", "lastName": "Student"})
-    if st not in (200, 201, 400, 409):
-        sys.exit(f"bootstrap: CRM student: {st} {d}")
+# The CRM has no signup: tests use the weak staff login (CRM_TEST_USER / CRM_TEST_PW), nothing to create.
 print("bootstrap: fixtures ready")

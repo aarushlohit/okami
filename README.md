@@ -46,7 +46,7 @@ flowchart LR
 
 ### The Classroom Feedback Loop
 
-1. **Recon & Exploitation (`http://<host>:3000`):** Students register on the Okami CRM and hunt for vulnerabilities across leads, deals, tickets, documents, analytics, AI endpoints, and authentication flows.
+1. **Recon & Exploitation (`http://<host>:3000`):** Students get **no CRM account**: BlueMoon Groups is a fictional company and they must break in (recon on `/api/v1/public/team`, then crack the one weak staff login, `sam.rivera@okami.ai`, whose common password is chosen per deploy in `deploy/.env` as `CRM_STAFF_PASSWORD`). From there they hunt for vulnerabilities across leads, deals, tickets, documents, analytics, AI endpoints, and authentication flows.
 2. **Reporting (`http://<host>:3003`):** Students submit Markdown vulnerability reports on Blue Moon Crowd Triage (`Bluemoon CRM` program) with a **public Google Drive PoC video link** and optional screenshot attachments.
 3. **Triage & Scoring:** Analysts review the queue, set statuses (`Needs more info`, `Triage in progress`, `Triaged`, `Resolved`, `Closed`, `Informative`, `Duplicate`, `Not applicable`), and mark scope (`In scope` / `Out of scope`). Accepted reports award leaderboard points and Hall of Fame placement; out-of-scope reports deduct **1 point** and trigger an automatic ban at **5 strikes** (`TRIAGE_STRIKE_LIMIT`).
 4. **Live Auto-Fix:** Marking a report **Triaged** instructs `triage-api` to call `crm-api` over the internal `fixlink` network using `X-Lab-Token`, dynamically patching that vulnerability class in the live CRM so subsequent students must discover new bugs.

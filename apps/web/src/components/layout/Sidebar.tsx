@@ -38,7 +38,6 @@ export type NavView =
   | 'pricing'
   | 'company'
   | 'login'
-  | 'signup'
   | 'forgot-password'
   | 'reset-password'
   | 'security-lab'
