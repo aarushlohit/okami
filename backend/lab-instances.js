@@ -112,7 +112,7 @@ function unionPayload(d) {
   return p;
 }
 function findFlag(res) {
-  const m = JSON.stringify(res.json || res.text || '').match(/FLAG\{[^}]+\}/);
+  const m = JSON.stringify([res.json || null, res.text || null, res.headers || null]).match(/FLAG\{[^}]+\}/);
   return m ? m[0] : null;
 }
 
@@ -224,7 +224,7 @@ function findFlag(res) {
         } catch (e) { return res.status(500).json({ success: false, error: { code: 'SQL_ERROR', message: e.message } }); }
       },
       async solve(call) {
-        const body = { 'user-str': { user: "admin' -- ", pass: 'x' }, 'pass-str': { user: 'admin', pass: "x' OR '1'='1" }, 'user-paren': { user: "admin') -- ", pass: 'x' }, 'user-like': { user: "admin' -- ", pass: 'x' }, 'user-num': { user: '1 -- ', pass: 'x' } }[lc];
+        const body = { 'user-str': { user: "admin' -- ", pass: 'x' }, 'pass-str': { user: 'admin', pass: "x' OR '1'='1" }, 'user-paren': { user: "admin') -- ", pass: 'x' }, 'user-like': { user: "ad%' -- ", pass: 'x' }, 'user-num': { user: '1 -- ', pass: 'x' } }[lc];
         return findFlag(await call('POST', `/api/v1/labs/${this.id}`, { body }));
       },
     });
@@ -400,6 +400,9 @@ function xssPage(d, res, q, fixed, extraBody) {
     }
   }
 })();
+
+// ---------------------------------------------------------------- the other classes live in their own files
+['./lab-auth', './lab-access'].forEach((f) => require(f)({ add, cookies, findFlag, rejected, defs, byId, flagOf }));
 
 // ---------------------------------------------------------------- install
 // Later classes register themselves into `defs` above this line (see classes added below).

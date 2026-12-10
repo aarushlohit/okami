@@ -9,6 +9,7 @@ const only = process.argv[2] || '';
 let TOKEN = '';
 const seen = new Map();
 let firstReq = null;
+let seq = [];
 
 async function call(method, path, o = {}) {
   const headers = Object.assign({ 'X-Internal': 'true', Authorization: 'Bearer ' + TOKEN }, o.headers || {});
@@ -16,7 +17,8 @@ async function call(method, path, o = {}) {
   const r = await fetch(BASE + path, { method, headers, body: o.body !== undefined ? JSON.stringify(o.body) : undefined, redirect: 'manual' });
   const text = await r.text();
   let json = null; try { json = JSON.parse(text); } catch {}
-  if (firstReq === null) firstReq = JSON.stringify([method, path, o.headers || {}, o.body || null]);
+  firstReq = JSON.stringify([method, path, o.headers || {}, o.body || null]);
+  seq.push(firstReq);
   return { status: r.status, json, text, headers: Object.fromEntries(r.headers) };
 }
 async function fix(action, ids) {
@@ -32,9 +34,9 @@ async function fix(action, ids) {
   let pass = 0; const bad = [];
   const dupes = [];
   for (const d of list) {
-    firstReq = null;
+    firstReq = null; seq = [];
     let got = null; try { got = await d.solve(call); } catch (e) { got = 'ERR ' + e.message; }
-    const key = d.sub + '|' + String(firstReq).split(d.id).join('<id>');
+    const key = d.sub + '|' + require('crypto').createHash('sha1').update(seq.join('\n').split(d.id).join('<id>')).digest('hex');
     if (seen.has(key)) dupes.push(d.id + '==' + seen.get(key)); else seen.set(key, d.id);
     if (got === d.flag) pass++; else bad.push(d.id + ' vulnerable-run got ' + String(got).slice(0, 40));
   }
