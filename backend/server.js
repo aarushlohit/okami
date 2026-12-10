@@ -1672,6 +1672,11 @@ installCrmRoutes(app, {
 
 
 // ============================================================
+// LAB INSTANCES (415 separate exploitable challenges, one per catalog entry)
+// ============================================================
+require('./lab-instances').install(app, { authenticate, isFixed });
+
+// ============================================================
 // GLOBAL ERROR HANDLERS
 // ============================================================
 

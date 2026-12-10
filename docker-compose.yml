@@ -56,6 +56,7 @@ services:
       # Only the hash: code execution inside this container must not reveal the token that controls the fixes.
       LAB_FIX_TOKEN_SHA256: ${LAB_FIX_TOKEN_SHA256:?run deploy/up.sh (it adds this to deploy/.env)}
       CRM_RATE_LIMIT: ${CRM_RATE_LIMIT:-1500}
+      LAB_FLAG_KEY: ${LAB_FLAG_KEY:-}   # keys the per-challenge flags; random per start when empty
       CRM_STAFF_PASSWORD: ${CRM_STAFF_PASSWORD:-welcome123}   # the weak staff login students crack
       ADMIN_EMAIL: ${CRM_ADMIN_EMAIL:?}
       ADMIN_PASSWORD: ${CRM_ADMIN_PASSWORD:?}
