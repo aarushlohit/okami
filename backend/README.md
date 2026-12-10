@@ -38,6 +38,43 @@ There is no signup. Accounts that exist: the administrator, plus four fictional 
 `ADMIN_PASSWORD`. If no password is set, a random one is generated and printed once in the server log
 (`start-lab.sh` and `deploy/up.sh` set it for you and show where it is stored). Students are given no login.
 
+## The 415 lab instances
+
+Every catalog entry is a separate, individually exploitable target at `/api/v1/labs/<ID>` (list: `GET /api/v1/labs`).
+Each has its own flag (`FLAG{<ID>-<hmac>}`, keyed by `LAB_FLAG_KEY`), its own context (where the input lands) and its
+own filter (what the developer "tried"), so the working request differs between instances. Each is gated on one
+`FIX_CATALOG` id: applying that fix makes it stop leaking its flag.
+
+| Class | Instances | Fix | How "exploited" is proven |
+|---|---|---|---|
+| SQL injection | 50 + 20 | `sqli` | UNION / boolean-blind / login bypass / second-order returns the flag from a per-instance table |
+| Reflected + stored XSS | 50 + 30 | `xss` | a real Chromium run: `alert(document.cookie)` must fire and contain the flag (`verify-xss.py`) |
+| Weak authentication | 40 | `secrets` | default creds, PIN and password guessing, predictable reset tokens, client-trusted markers, weak/`none` JWT, forgeable cookies |
+| Credential exposure | 20 | `secrets` | a secret in a comment, bundle, source map, `.git`, debug page, error, backup, API field, robots pointer or header (current and old `/v1`) |
+| IDOR | 40 | `idor` | 8 identifier schemes (number, base64, md5, hex, UUID list...) x 5 resources |
+| Privilege escalation | 20 | `access` | mass assignment, forced browsing, header/query role, path and verb bypass, password takeover, token claim, sign-up field |
+| HTTP misconfiguration | 30 | `config` | CORS, host-header poisoning, URL/method override, cookie flags, banners, clickjacking, open redirect, debug switch, verb tampering |
+| "HTTPS/TLS" (reframed) | 20 | `config` | plain HTTP cannot show real TLS attacks, so these are session fixation, no logout invalidation, guessable ids, secrets in logs, cleartext cookie |
+| Path traversal | 30 | `traversal` | 5 input locations x 6 filters, real file reads |
+| Command injection | 15 | `cmdi` | 3 quoting contexts x 5 filters, a real shell |
+| File upload | 20 | `traversal` | the filter weakness is real; the response states what the server *would* do (nothing is executed) |
+| API injection | 30 | mixed | operator injection, parameter pollution, mass assignment, template injection, field-selection exposure, SSRF |
+
+The technique for each entry (`testMethod`) is the answer key: only `super_admin` sees it in `/bug-catalog`.
+
+A flag is not proof by itself: anyone with code execution on the container can read `LAB_FLAG_KEY`, so analysts
+should also ask for the reproduction request.
+
+Verify everything (the verifiers prove the exploit returns the flag, the fix blocks it, and no two instances in a
+class are solved by the same request sequence):
+
+```bash
+# 335 non-browser instances, run inside the container (loopback skips the rate limiter)
+docker compose exec -e LAB_FIX_TOKEN=... -e VERIFY_USER=sam.rivera -e VERIFY_PASS=... crm-api node verify-labs.js [ID-PREFIX]
+# 80 XSS instances in Chromium (needs LAB_FLAG_KEY and LAB_FIX_TOKEN in the environment)
+python3 backend/verify-xss.py http://127.0.0.1:3000
+```
+
 ## Ways to become administrator (instructor answer key)
 
 | # | Route | Needs a login first? | Fixed by |

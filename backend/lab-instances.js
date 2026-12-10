@@ -402,10 +402,56 @@ function xssPage(d, res, q, fixed, extraBody) {
 })();
 
 // ---------------------------------------------------------------- the other classes live in their own files
-['./lab-auth', './lab-access'].forEach((f) => require(f)({ add, cookies, findFlag, rejected, defs, byId, flagOf }));
+['./lab-auth', './lab-access', './lab-http', './lab-files', './lab-api'].forEach((f) => require(f)({ add, cookies, findFlag, rejected, defs, byId, flagOf }));
 
 // ---------------------------------------------------------------- install
 // Later classes register themselves into `defs` above this line (see classes added below).
+
+// ---------------------------------------------------------------- the catalog, generated from the instances
+const CATEGORY = {
+  'SQL Injection': 'Injection', 'SQL Injection Extended': 'Injection', 'Reflected XSS': 'XSS', 'Stored XSS': 'XSS',
+  'Weak Authentication': 'Authentication', 'Credential Exposure': 'Authentication',
+  'Insecure Direct Object Reference (Horizontal)': 'Access Control', 'Privilege Escalation': 'Access Control',
+  'Missing Security Headers': 'Security Misconfiguration', 'HTTPS/TLS Issues': 'Security Misconfiguration',
+  'Directory/Path Traversal': 'Path Traversal', 'Command Injection': 'Command Injection', 'API Injection': 'API Security', 'Unrestricted File Upload': 'File Upload',
+};
+const IMPACT = {
+  'SQL Injection': 'Read or change database contents, including other users\' data and credentials',
+  'SQL Injection Extended': 'Extract data one answer at a time, bypass login, or poison stored values used later',
+  'Reflected XSS': 'Run script in a victim\'s browser through a crafted link: steal cookies or act as the user',
+  'Stored XSS': 'Run script in every visitor\'s browser: steal cookies or act as the user',
+  'Weak Authentication': 'Take over accounts or reach admin functions without valid credentials',
+  'Credential Exposure': 'A secret is readable by anyone who looks in the right place',
+  'Insecure Direct Object Reference (Horizontal)': 'Read other users\' records by changing an identifier',
+  'Privilege Escalation': 'A normal user gains administrator capabilities',
+  'Missing Security Headers': 'A missing or wrong HTTP control lets another site or party abuse the application',
+  'HTTPS/TLS Issues': 'Sessions and secrets are exposed because the transport and session handling are weak',
+  'Directory/Path Traversal': 'Read files outside the intended directory',
+  'Command Injection': 'Run operating-system commands on the server',
+  'API Injection': 'Abuse how the API parses and trusts its input: bypass checks, expose data, reach internal services',
+  'Unrestricted File Upload': 'Store a file the server will execute, render or obey',
+};
+const REMEDIATION = {
+  'SQL Injection': 'Parameterized queries; never build SQL from input', 'SQL Injection Extended': 'Parameterized queries everywhere, including stored values reused later',
+  'Reflected XSS': 'Context-aware output encoding; a strict Content-Security-Policy; HttpOnly cookies', 'Stored XSS': 'Encode on output in the right context; strict CSP; HttpOnly cookies',
+  'Weak Authentication': 'Strong random secrets, signed tokens with a verified algorithm, lockout and rate limits, no client-trusted flags', 'Credential Exposure': 'Keep secrets out of code, comments, bundles, logs and old endpoints; rotate anything exposed',
+  'Insecure Direct Object Reference (Horizontal)': 'Authorize every object access against the caller; do not rely on unguessable ids', 'Privilege Escalation': 'Enforce roles on the server for every action; never accept privileges from the client',
+  'Missing Security Headers': 'Allow-list origins and hosts; set X-Frame-Options/CSP frame-ancestors, cookie flags; do not trust override headers', 'HTTPS/TLS Issues': 'Rotate session ids on login, invalidate on logout, use random ids, keep secrets out of URLs and logs, Secure cookies and HSTS',
+  'Directory/Path Traversal': 'Resolve the path and verify it stays inside the base directory; use an allow-list of names', 'Command Injection': 'Do not build shell strings; use argument arrays (execFile) and allow-lists',
+  'API Injection': 'Validate types and shapes, reject duplicates, allow-list fields and hosts, never render untrusted templates', 'Unrestricted File Upload': 'Allow-list extensions and sniff content, rename files, store outside the web root',
+};
+function catalog() {
+  return defs.map((d) => {
+    const e = {
+      id: d.id, category: CATEGORY[d.sub], subcategory: d.sub, cwe: d.cwe, severity: d.sev, owasp: d.owasp, technology: 'Web',
+      title: d.title, impact: IMPACT[d.sub], remediation: REMEDIATION[d.sub],
+      route: '/api/v1/labs/' + d.id, hint: d.hint, fixClass: d.fix, testMethod: d.technique,
+      riskRating: (d.sev.startsWith('P1') ? 'CRITICAL' : d.sev.startsWith('P2') ? 'HIGH' : d.sev.startsWith('P3') ? 'MEDIUM' : 'LOW') + ' - ' + IMPACT[d.sub].split(':')[0].slice(0, 60),
+    };
+    if (d.reframed) e.note = 'Reframed: real TLS cannot be attacked over this lab\'s plain HTTP, so this is the session/transport weakness that can be demonstrated here.';
+    return e;
+  });
+}
 
 function install(app, deps) {
   const { authenticate, isFixed, FIX_FOR_CLASS } = deps;
@@ -416,11 +462,12 @@ function install(app, deps) {
     const d = byId.get(req.params.id);
     if (!d) return res.status(404).json({ success: false, error: { code: 'LAB_NOT_FOUND', message: 'No such lab' } });
     d.fixedNow = isFixed(d.fix);
-    const run = () => { try { return d.handle.call(d, req, res); } catch (e) { return res.status(500).json({ success: false, error: { code: 'LAB_ERROR', message: e.message } }); } };
-    return d.auth ? authenticate(req, res, run) : run();
+    const fail = (e) => { if (!res.headersSent) res.status(500).json({ success: false, error: { code: 'LAB_ERROR', message: e.message } }); };
+    const run = () => { try { return Promise.resolve(d.handle.call(d, req, res)).catch(fail); } catch (e) { return fail(e); } };
+    return d.auth && !(d.noAuth && d.noAuth(req)) ? authenticate(req, res, run) : run();
   };
   app.all('/api/v1/labs/:id', dispatch);
   app.all('/api/v1/labs/:id/*splat', dispatch);
 }
 
-module.exports = { install, defs, byId, flagOf, add, cookies, rejected, findFlag, sql, vault };
+module.exports = { catalog, install, defs, byId, flagOf, add, cookies, rejected, findFlag, sql, vault };
