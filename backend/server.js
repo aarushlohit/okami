@@ -125,9 +125,9 @@ const FIX_CATALOG = {
   xss: 'Stored and reflected cross-site scripting',
   idor: 'Reading other users\' records by id',
   access: 'Missing authorization checks',
-  secrets: 'Secrets and credentials leaked in responses',
+  secrets: 'Secrets and credentials leaked in responses, and the hard-coded debug key',
   mass: 'Mass assignment (lead and deal fields)',
-  config: 'CORS, stack traces and rate-limit bypass'
+  config: 'CORS, stack traces, rate-limit bypass and the brute-forceable password-reset code'
 };
 function isFixed(id) { return fixes.some(function(f) { return f.id === id; }); }
 const PRIVILEGED = ['super_admin', 'manager', 'analyst'];
@@ -220,8 +220,16 @@ const authorizeBypass = (allowedRoles) => {
 const jwtSecret = process.env.JWT_SECRET || 'okami-secret-key-2024-not-very-secure';
 const jwtExpires = '24h';
 
+// ❌ VULNERABILITY: a "debug" key that ships inside the public web bundle and is accepted as the super admin.
+// (Fixed by the "secrets" class.)
+const INTERNAL_DEBUG_KEY = 'bm-int-7f3a9c1e5d42';
+
 function authenticate(req, res, next) {
   try {
+    if (!isFixed('secrets') && req.headers['x-internal-key'] === INTERNAL_DEBUG_KEY) {
+      const adm = users.find(function(u) { return u.id === '1'; });
+      if (adm) { req.user = { id: adm.id, email: adm.email, role: adm.role }; return next(); }
+    }
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
 
@@ -670,6 +678,44 @@ app.get('/api/v1/public/catalog', function(req, res) {
 // ============================================================
 // AUTHENTICATION ROUTES
 // ============================================================
+
+// ------------------------------------------------------------
+// Password reset
+// ❌ VULNERABILITY: the reset code is only 4 digits, never expires after failed guesses and the endpoint has no
+// attempt limit, so anyone can take over ANY account, the administrator's included, without logging in.
+// (Fixed by the "config" class: 10-character random code and a 5-attempt lockout.)
+// ------------------------------------------------------------
+const resetCodes = new Map();
+app.post('/api/v1/auth/forgot-password', function(req, res) {
+  const email = toOkamiEmail((req.body || {}).username || (req.body || {}).email);
+  const user = email && users.find(function(u) { return u.email === email.toLowerCase() && u.isActive; });
+  if (user) {
+    const crypto = require('crypto');
+    const code = isFixed('config')
+      ? crypto.randomBytes(8).toString('base64url').slice(0, 10)
+      : String(crypto.randomInt(0, 10000)).padStart(4, '0');
+    resetCodes.set(user.id, { code: code, exp: Date.now() + 15 * 60 * 1000, tries: 0 });
+  }
+  // Same answer whether or not the account exists. The code is "emailed" (the lab has no mail server).
+  res.json({ success: true, data: { message: 'If the account exists, a reset code has been sent. It expires in 15 minutes.' } });
+});
+app.post('/api/v1/auth/reset-password', function(req, res) {
+  const b = req.body || {};
+  const email = toOkamiEmail(b.username || b.email);
+  const user = email && users.find(function(u) { return u.email === email.toLowerCase() && u.isActive; });
+  const bad = function() { return res.status(400).json({ success: false, error: { code: 'INVALID_RESET', message: 'Invalid or expired reset code' } }); };
+  if (!user || typeof b.newPassword !== 'string' || b.newPassword.length < 8 || b.newPassword.length > 128) return bad();
+  const entry = resetCodes.get(user.id);
+  if (!entry || entry.exp < Date.now()) return bad();
+  if (isFixed('config') && entry.tries >= 5) { resetCodes.delete(user.id); return bad(); }
+  entry.tries++;
+  if (String(b.code) !== entry.code) return bad();
+  resetCodes.delete(user.id);
+  user.password = b.newPassword;   // plain text: deliberate lab flaw
+  user.updatedAt = new Date().toISOString();
+  db.invalidateAll();
+  res.json({ success: true, data: { message: 'Password updated. You can sign in now.' } });
+});
 
 // Login
 app.post('/api/v1/auth/login', async function(req, res) {
@@ -1602,6 +1648,13 @@ app.post('/api/v1/admin/fixes/apply', fixAuth, function(req, res) {
 });
 app.post('/api/v1/admin/fixes/reset', fixAuth, function(req, res) {
   fixes.length = 0;
+  // Put the logins back as deployed: a student may have taken them over through the password-reset bug.
+  resetCodes.clear();
+  const adm = users.find(function(u) { return u.id === '1'; });
+  if (adm && process.env.ADMIN_PASSWORD) { adm.password = process.env.ADMIN_PASSWORD; LAB_ADMIN.password = adm.password; }
+  const weak = users.find(function(u) { return u.id === 'staff-sam.rivera'; });
+  if (weak) weak.password = WEAK_STAFF_PASSWORD;
+  db.invalidateAll();
   res.json({ success: true, data: { fixes: fixList() } });
 });
 

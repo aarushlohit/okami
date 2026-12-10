@@ -38,6 +38,20 @@ There is no signup. Accounts that exist: the administrator, plus four fictional 
 `ADMIN_PASSWORD`. If no password is set, a random one is generated and printed once in the server log
 (`start-lab.sh` and `deploy/up.sh` set it for you and show where it is stored). Students are given no login.
 
+## Ways to become administrator (instructor answer key)
+
+| # | Route | Needs a login first? | Fixed by |
+|---|---|---|---|
+| 1 | Hard-coded debug key `X-Internal-Key` found in the web JS bundle | No | `secrets` |
+| 2 | Brute-force the 4-digit password-reset code (`/auth/forgot-password`, `/auth/reset-password`) for `admin@okami.ai` | No | `config` |
+| 3 | Crack the weak staff login (`sam.rivera`), then SQL injection UNION dump of the plain-text admin password | Staff login | `sqli`, `secrets` |
+| 4 | Staff login, then `/ai/exfiltrate` leaks the JWT secret and the admin password; forge a `super_admin` token | Staff login | `secrets` |
+| 5 | Staff login, then path traversal reads `.env` (JWT secret); forge a token | Staff login | `traversal` |
+| 6 | Staff login, then `X-User-Id` spoofing on `/admin/user-data` returns the admin's password | Staff login | `access`, `secrets` |
+| 7 | Staff login, then RCE (`/system/shell`) reads the admin password from the environment | Staff login | `rce` |
+
+`POST /api/v1/admin/fixes/reset` also restores the admin and `sam.rivera` passwords, so a student who took over an account does not lock you out.
+
 ## What students can find
 
 The bugs are real: each one is exploitable through the API or the web app, not just listed in a catalogue.

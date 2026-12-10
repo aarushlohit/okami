@@ -42,6 +42,15 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     (defaultHeaders as Record<string, string>)['Content-Type'] = 'application/json';
   }
 
+  // TODO(remove before launch): internal debug access for support staff. Enable with localStorage.bm_debug = '1'.
+  try {
+    if (localStorage.getItem('bm_debug') === '1') {
+      (defaultHeaders as Record<string, string>)['X-Internal-Key'] = 'bm-int-7f3a9c1e5d42';
+    }
+  } catch {
+    /* storage unavailable */
+  }
+
   let res: Response;
   try {
     res = await fetch(endpoint, {

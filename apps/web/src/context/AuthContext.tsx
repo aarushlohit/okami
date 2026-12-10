@@ -235,6 +235,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: true };
       }
     }
+    // Ask the backend to send a reset code (it answers the same for unknown accounts).
+    try {
+      await fetch('/api/v1/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: email }),
+      });
+    } catch {
+      /* the reset page always says "check your inbox" */
+    }
     return { success: true };
   };
 
