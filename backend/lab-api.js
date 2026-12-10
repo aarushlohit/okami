@@ -6,9 +6,9 @@ const crypto = require('crypto');
 module.exports = function register({ add, findFlag }) {
   let n = 0;
   const mk = (o) => add(Object.assign({ id: 'API-' + String(++n).padStart(3, '0'), sub: 'API Injection', auth: true, cwe: 'CWE-74', owasp: 'A03:2021', sev: 'P2 High' }, o));
-  const ok = (d, res, extra) => res.json({ success: true, data: Object.assign({ flag: d.flag }, extra || {}) });
+  const ok = (d, res, extra) => res.json({ success: true, data: Object.assign({ internalRef: d.flag }, extra || {}) });
   const no = (res, code, msg) => res.status(code || 403).json({ success: false, error: { code: code === 401 ? 'AUTH_FAILED' : 'FORBIDDEN', message: msg || 'Forbidden' } });
-  const sub = (d, req) => req.path.slice(('/api/v1/labs/' + d.id).length);
+  const sub = (d, req) => req.path.slice(('/api/v1/svc/' + d.id).length);
 
   // ---------------------------------------------------------------- 1. operator injection in a JSON login
   const evalCond = (val, cond) => {
@@ -27,7 +27,7 @@ module.exports = function register({ add, findFlag }) {
         if (this.fixedNow) return typeof b.user === 'string' && typeof b.pass === 'string' && b.user === 'admin' && b.pass === pass ? ok(this, res) : no(res, 401, 'Wrong user or password');
         return b.user === 'admin' && evalCond(pass, b.pass) ? ok(this, res) : no(res, 401, 'Wrong user or password');
       },
-      async solve(call) { return findFlag(await call('POST', `/api/v1/labs/${this.id}`, { body: { user: 'admin', pass: attack } })); } });
+      async solve(call) { return findFlag(await call('POST', `/api/v1/svc/${this.id}`, { body: { user: 'admin', pass: attack } })); } });
   });
 
   // ---------------------------------------------------------------- 2. HTTP parameter pollution
@@ -42,7 +42,7 @@ module.exports = function register({ add, findFlag }) {
         if (checked !== good) return no(res, 403, `${param} is not allowed`);
         return used === evil ? ok(this, res, { [param]: used }) : res.json({ success: true, data: { [param]: used } });
       },
-      async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}?${param}=${good}&${param}=${evil}`)); } });
+      async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}?${param}=${good}&${param}=${evil}`)); } });
   });
 
   // ---------------------------------------------------------------- 3. mass assignment on create
@@ -54,7 +54,7 @@ module.exports = function register({ add, findFlag }) {
         const acct = this.fixedNow ? { name: String(b.name || '') } : Object.assign({ name: '' }, b);
         return acct[field] === value ? ok(this, res, { created: acct }) : res.status(201).json({ success: true, data: { created: acct } });
       },
-      async solve(call) { return findFlag(await call('POST', `/api/v1/labs/${this.id}`, { body: { name: 'mallory', [field]: value } })); } });
+      async solve(call) { return findFlag(await call('POST', `/api/v1/svc/${this.id}`, { body: { name: 'mallory', [field]: value } })); } });
   });
 
   // ---------------------------------------------------------------- 4. template injection exposing server data
@@ -68,7 +68,7 @@ module.exports = function register({ add, findFlag }) {
         const out = t.replace(new RegExp(esc(open) + '\\s*([a-z]+)\\s*' + esc(close), 'g'), (m, k) => (k in ctx ? String(ctx[k]) : ''));
         return res.json({ success: true, data: { rendered: out } });
       },
-      async solve(call) { return findFlag(await call('POST', `/api/v1/labs/${this.id}`, { body: { template: `${open}secret${close}` } })); } });
+      async solve(call) { return findFlag(await call('POST', `/api/v1/svc/${this.id}`, { body: { template: `${open}secret${close}` } })); } });
   });
 
   // ---------------------------------------------------------------- 5. excessive data exposure through field selection
@@ -82,18 +82,18 @@ module.exports = function register({ add, findFlag }) {
         const out = {}; want.filter((k) => this.fixedNow ? allowed.includes(k) : k in rec).forEach((k) => { out[k] = rec[k]; });
         return res.json({ success: true, data: out });
       },
-      async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}?${param}=internalNote`)); } });
+      async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}?${param}=internalNote`)); } });
   });
 
   // ---------------------------------------------------------------- 6. SSRF to a loopback-only service
   const PORT = process.env.PORT || 3001;
   const isLoop = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
   [
-    ['no filter', () => true, (id) => `http://localhost:${PORT}/api/v1/labs/${id}/internal`],
-    ['"localhost" is blocked', (u) => !/localhost/i.test(u), (id) => `http://127.0.0.1:${PORT}/api/v1/labs/${id}/internal`],
-    ['"127.0.0.1" is blocked', (u) => !/127\.0\.0\.1/.test(u), (id) => `http://127.1:${PORT}/api/v1/labs/${id}/internal`],
-    ['"localhost" and "127." are blocked', (u) => !/localhost|127\./i.test(u), (id) => `http://[::1]:${PORT}/api/v1/labs/${id}/internal`],
-    ['"localhost", "127." and "[" are blocked', (u) => !/localhost|127\.|\[/i.test(u), (id) => `http://2130706433:${PORT}/api/v1/labs/${id}/internal`],
+    ['no filter', () => true, (id) => `http://localhost:${PORT}/api/v1/svc/${id}/internal`],
+    ['"localhost" is blocked', (u) => !/localhost/i.test(u), (id) => `http://127.0.0.1:${PORT}/api/v1/svc/${id}/internal`],
+    ['"127.0.0.1" is blocked', (u) => !/127\.0\.0\.1/.test(u), (id) => `http://127.1:${PORT}/api/v1/svc/${id}/internal`],
+    ['"localhost" and "127." are blocked', (u) => !/localhost|127\./i.test(u), (id) => `http://[::1]:${PORT}/api/v1/svc/${id}/internal`],
+    ['"localhost", "127." and "[" are blocked', (u) => !/localhost|127\.|\[/i.test(u), (id) => `http://2130706433:${PORT}/api/v1/svc/${id}/internal`],
   ].forEach(([why, rule, build]) => {
     mk({ fix: 'access', technique: `SSRF: the server fetches a URL for you and can reach a loopback-only service; ${why}`, title: `Link preview (${why.split(' ')[0]})`, cwe: 'CWE-918', sev: 'P1 Critical', variant: { why },
       noAuth: (req) => sub({ id: req.params.id }, req) === '/internal',
@@ -107,6 +107,6 @@ module.exports = function register({ add, findFlag }) {
           return res.json({ success: true, data: { status: r.status, preview: (await r.text()).slice(0, 400) } });
         } catch (e) { return no(res, 502, 'Could not fetch that URL'); }
       },
-      async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}?url=${encodeURIComponent(build(this.id))}`)); } });
+      async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}?url=${encodeURIComponent(build(this.id))}`)); } });
   });
 };

@@ -6,8 +6,8 @@ const crypto = require('crypto');
 
 module.exports = function register({ add, cookies, findFlag }) {
   const deny = (res, code, msg) => res.status(code || 403).json({ success: false, error: { code: code === 404 ? 'NOT_FOUND' : 'FORBIDDEN', message: msg || 'Forbidden' } });
-  const sub = (d, req) => req.path.slice(('/api/v1/labs/' + d.id).length);
-  const ok = (d, res, extra) => res.json({ success: true, data: Object.assign({ flag: d.flag }, extra || {}) });
+  const sub = (d, req) => req.path.slice(('/api/v1/svc/' + d.id).length);
+  const ok = (d, res, extra) => res.json({ success: true, data: Object.assign({ internalRef: d.flag }, extra || {}) });
 
   // ------------------------------------------------------------ HTTP misconfiguration
   (function headers() {
@@ -24,7 +24,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (o && rule(o)) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Access-Control-Allow-Credentials', 'true'); return ok(this, res, { account: 'sam.rivera' }); }
           return res.json({ success: true, data: { account: 'redacted' } });
         },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}`, { headers: { Origin: origin } })); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}`, { headers: { Origin: origin } })); } });
     });
     // 2. host header poisoning of the reset link
     ['X-Forwarded-Host', 'X-Host', 'Forwarded'].forEach((h) => {
@@ -35,7 +35,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (this.fixedNow || !host) return res.json({ success: true, data: { resetLink: `${TRUSTED}/reset?t=abc123` } });
           return ok(this, res, { resetLink: `https://${host}/reset?t=abc123` });
         },
-        async solve(call) { return findFlag(await call('POST', `/api/v1/labs/${this.id}/forgot`, { body: { user: 'victim' }, headers: { [h]: h === 'Forwarded' ? 'host=attacker.example' : 'attacker.example' } })); } });
+        async solve(call) { return findFlag(await call('POST', `/api/v1/svc/${this.id}/forgot`, { body: { user: 'victim' }, headers: { [h]: h === 'Forwarded' ? 'host=attacker.example' : 'attacker.example' } })); } });
     });
     // 3. URL override headers reach a path the front rule blocks
     ['X-Original-URL', 'X-Rewrite-URL', 'X-Forwarded-Path'].forEach((h) => {
@@ -46,7 +46,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           const o = String(req.headers[h.toLowerCase()] || '');
           return !this.fixedNow && o === '/admin' ? ok(this, res) : res.json({ success: true, data: { page: 'public' } });
         },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}/public`, { headers: { [h]: '/admin' } })); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}/public`, { headers: { [h]: '/admin' } })); } });
     });
     // 4. method override smuggles a blocked verb
     [['header', 'X-HTTP-Method-Override'], ['query', '_method'], ['header', 'X-Method-Override']].forEach(([where, name]) => {
@@ -57,7 +57,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           const o = where === 'header' ? req.headers[name.toLowerCase()] : req.query[name];
           return !this.fixedNow && req.method === 'POST' && String(o).toUpperCase() === 'DELETE' ? ok(this, res, { deleted: 12 }) : deny(res, 405, 'Method not allowed');
         },
-        async solve(call) { return where === 'header' ? findFlag(await call('POST', `/api/v1/labs/${this.id}/admin/records`, { headers: { [name]: 'DELETE' }, body: {} })) : findFlag(await call('POST', `/api/v1/labs/${this.id}/admin/records?${name}=DELETE`, { body: {} })); } });
+        async solve(call) { return where === 'header' ? findFlag(await call('POST', `/api/v1/svc/${this.id}/admin/records`, { headers: { [name]: 'DELETE' }, body: {} })) : findFlag(await call('POST', `/api/v1/svc/${this.id}/admin/records?${name}=DELETE`, { body: {} })); } });
     });
     // 5. session cookie without protective flags (the value is the secret, readable by script / on the wire)
     [['HttpOnly', 'script can read it (XSS)', '/login'], ['Secure', 'it travels over plain HTTP', '/signin'], ['SameSite', 'it is sent on cross-site requests', '/session']].forEach(([missing, risk, ep]) => {
@@ -66,16 +66,16 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (sub(this, req) !== ep) return deny(res, 404, 'Not found');
           const attrs = ['HttpOnly', 'Secure', 'SameSite=Lax'].filter((a) => this.fixedNow || !a.startsWith(missing));
           const val = this.fixedNow ? crypto.randomBytes(12).toString('hex') : this.flag;
-          res.setHeader('Set-Cookie', `lab_session=${val}; Path=/api/v1/labs/${this.id}; ${attrs.join('; ')}`);
+          res.setHeader('Set-Cookie', `app_session=${val}; Path=/api/v1/svc/${this.id}; ${attrs.join('; ')}`);
           return res.json({ success: true, data: { loggedIn: true } });
         },
-        async solve(call) { return findFlag({ headers: (await call('POST', `/api/v1/labs/${this.id}${ep}`, { body: {} })).headers }); } });
+        async solve(call) { return findFlag({ headers: (await call('POST', `/api/v1/svc/${this.id}${ep}`, { body: {} })).headers }); } });
     });
     // 6. version / internals banners
     [['X-Powered-By', (f) => `Express/4.17.1 (build ${f})`, '/health'], ['X-Backend-Server', (f) => `app-prod-07.internal:3001 ${f}`, '/version'], ['Server', (f) => `nginx/1.18.0 (Ubuntu) ${f}`, '/ping']].forEach(([h, v, ep]) => {
       mk({ technique: `${h} header discloses software and internal details`, title: `Banner (${h})`, cwe: 'CWE-200', sev: 'P4 Low', hint: 'Read the response headers carefully.', variant: { h },
         handle(req, res) { if (sub(this, req) !== ep) return deny(res, 404, 'Not found'); if (!this.fixedNow) res.setHeader(h, v(this.flag)); return res.json({ success: true, data: { ok: true } }); },
-        async solve(call) { return findFlag({ headers: (await call('GET', `/api/v1/labs/${this.id}${ep}`)).headers }); } });
+        async solve(call) { return findFlag({ headers: (await call('GET', `/api/v1/svc/${this.id}${ep}`)).headers }); } });
     });
     // 7. clickjacking: no effective frame protection (a framed request carries Sec-Fetch-Dest: iframe)
     [['no X-Frame-Options and no frame-ancestors', {}, '/confirm'], ['obsolete X-Frame-Options: ALLOW-FROM', { 'X-Frame-Options': 'ALLOW-FROM https://partner.example' }, '/transfer'], ['Content-Security-Policy: frame-ancestors *', { 'Content-Security-Policy': 'frame-ancestors *' }, '/delete-account']].forEach(([why, hdrs, ep]) => {
@@ -86,7 +86,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           Object.entries(hdrs).forEach(([k, v]) => res.setHeader(k, v));
           return String(req.headers['sec-fetch-dest']) === 'iframe' ? ok(this, res, { page: 'confirm transfer' }) : res.json({ success: true, data: { page: 'confirm transfer' } });
         },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}${ep}`, { headers: { 'Sec-Fetch-Dest': 'iframe' } })); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}${ep}`, { headers: { 'Sec-Fetch-Dest': 'iframe' } })); } });
     });
     // 8. open redirect that also leaks the session token to the target
     [['no validation', 'https://evil.example/x', () => true], ['startsWith the trusted host', TRUSTED + '.evil.example/x', (u) => u.startsWith(TRUSTED)], ['protocol-relative URL slips past a "starts with /" check', '//evil.example/x', (u) => u.startsWith('/')]].forEach(([why, next, rule]) => {
@@ -97,7 +97,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (this.fixedNow ? !safe : !rule(nx)) return deny(res, 400, 'Bad redirect target');
           return res.redirect(302, nx + (nx.includes('?') ? '&' : '?') + 'session=' + this.flag);
         },
-        async solve(call) { const r = await call('GET', `/api/v1/labs/${this.id}/go?next=${encodeURIComponent(next)}`); return findFlag({ text: decodeURIComponent(String(r.headers.location || '')) }); } });
+        async solve(call) { const r = await call('GET', `/api/v1/svc/${this.id}/go?next=${encodeURIComponent(next)}`); return findFlag({ text: decodeURIComponent(String(r.headers.location || '')) }); } });
     });
     // 9. debug mode switched on by the client
     [['header', 'X-Debug: 1'], ['cookie', 'debug=true'], ['query', 'debug=true']].forEach(([where, spec]) => {
@@ -107,7 +107,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           const got = where === 'header' ? req.headers[k.toLowerCase()] : where === 'cookie' ? cookies(req)[k] : req.query[k];
           return !this.fixedNow && String(got) === v ? ok(this, res, { stack: 'Error at /app/db.js:41', env: 'development' }) : res.json({ success: true, data: { status: 'ok' } });
         },
-        async solve(call) { return where === 'header' ? findFlag(await call('GET', `/api/v1/labs/${this.id}`, { headers: { [k]: v } })) : where === 'cookie' ? findFlag(await call('GET', `/api/v1/labs/${this.id}`, { headers: { Cookie: `${k}=${v}` } })) : findFlag(await call('GET', `/api/v1/labs/${this.id}?${k}=${v}`)); } });
+        async solve(call) { return where === 'header' ? findFlag(await call('GET', `/api/v1/svc/${this.id}`, { headers: { [k]: v } })) : where === 'cookie' ? findFlag(await call('GET', `/api/v1/svc/${this.id}`, { headers: { Cookie: `${k}=${v}` } })) : findFlag(await call('GET', `/api/v1/svc/${this.id}?${k}=${v}`)); } });
     });
     // 10. other HTTP verbs skip the check that guards GET
     ['HEAD', 'PROPFIND', 'LOCK'].forEach((verb) => {
@@ -118,7 +118,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (req.method === verb) { res.setHeader('X-Secret', this.flag); return res.status(200).end(); }
           return deny(res, 405, 'Method not allowed');
         },
-        async solve(call) { return findFlag({ headers: (await call(verb, `/api/v1/labs/${this.id}/secret`)).headers }); } });
+        async solve(call) { return findFlag({ headers: (await call(verb, `/api/v1/svc/${this.id}/secret`)).headers }); } });
     });
   })();
 
@@ -146,14 +146,14 @@ module.exports = function register({ add, cookies, findFlag }) {
           const sid = 'attacker-' + hex(4);
           const w = where === 'cookie' ? { headers: { Cookie: `${name}=${sid}` } } : where === 'header' ? { headers: { [name]: sid } } : {};
           const q = where === 'query' ? `?${name}=${sid}` : '';
-          await call('POST', `/api/v1/labs/${this.id}/login${q}`, Object.assign({ body: { user: 'guest', pass: 'guest' } }, w));
-          return findFlag(await call('GET', `/api/v1/labs/${this.id}/account${q}`, w));
+          await call('POST', `/api/v1/svc/${this.id}/login${q}`, Object.assign({ body: { user: 'guest', pass: 'guest' } }, w));
+          return findFlag(await call('GET', `/api/v1/svc/${this.id}/account${q}`, w));
         } });
     });
     // 2. the token is still valid after logout
-    [['cookie', 'lab_token'], ['bearer header', 'X-Lab-Auth'], ['URL token', 'token'], ['API key header', 'X-Api-Key']].forEach(([kind, name]) => {
+    [['cookie', 'app_token'], ['bearer header', 'X-Auth-Token'], ['URL token', 'token'], ['API key header', 'X-Api-Key']].forEach(([kind, name]) => {
       const live = new Set();
-      const read = (req) => (kind === 'cookie' ? cookies(req)[name] : kind === 'bearer header' ? String(req.headers['x-lab-auth'] || '').replace(/^Bearer /, '') : kind === 'URL token' ? req.query[name] : req.headers[name.toLowerCase()]);
+      const read = (req) => (kind === 'cookie' ? cookies(req)[name] : kind === 'bearer header' ? String(req.headers['x-auth-token'] || '').replace(/^Bearer /, '') : kind === 'URL token' ? req.query[name] : req.headers[name.toLowerCase()]);
       mk({ technique: `Logout does not invalidate the ${kind}`, title: `Session end (${kind})`, cwe: 'CWE-613', hint: 'Log in, log out, then replay the old token.', variant: { kind },
         handle(req, res) {
           const s = sub(this, req);
@@ -162,11 +162,11 @@ module.exports = function register({ add, cookies, findFlag }) {
           return live.has(String(read(req))) ? ok(this, res) : deny(res, 401, 'Not logged in');
         },
         async solve(call) {
-          const t = (await call('POST', `/api/v1/labs/${this.id}/login`, { body: { user: 'guest' } })).json.data.token;
-          const w = kind === 'cookie' ? { headers: { Cookie: `${name}=${t}` } } : kind === 'bearer header' ? { headers: { 'X-Lab-Auth': 'Bearer ' + t } } : kind === 'API key header' ? { headers: { [name]: t } } : {};
+          const t = (await call('POST', `/api/v1/svc/${this.id}/login`, { body: { user: 'guest' } })).json.data.token;
+          const w = kind === 'cookie' ? { headers: { Cookie: `${name}=${t}` } } : kind === 'bearer header' ? { headers: { 'X-Auth-Token': 'Bearer ' + t } } : kind === 'API key header' ? { headers: { [name]: t } } : {};
           const q = kind === 'URL token' ? `?${name}=${t}` : '';
-          await call('POST', `/api/v1/labs/${this.id}/logout${q}`, w);
-          return findFlag(await call('GET', `/api/v1/labs/${this.id}/account${q}`, w));
+          await call('POST', `/api/v1/svc/${this.id}/logout${q}`, w);
+          return findFlag(await call('GET', `/api/v1/svc/${this.id}/account${q}`, w));
         } });
     });
     // 3. guessable session ids
@@ -182,9 +182,9 @@ module.exports = function register({ add, cookies, findFlag }) {
           return !this.fixedNow && sess.get(sid) === 'admin' ? ok(this, res, { user: 'admin' }) : deny(res, 401, 'Not logged in');
         },
         async solve(call) {
-          const own = (await call('POST', `/api/v1/labs/${this.id}/login`, { body: { user: 'guest' } })).json.data.sid;
+          const own = (await call('POST', `/api/v1/svc/${this.id}/login`, { body: { user: 'guest' } })).json.data.sid;
           const tries = neighbour ? [neighbour(own), gen(0)] : Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
-          for (const t of tries) { const f = findFlag(await call('GET', `/api/v1/labs/${this.id}/account`, { headers: { 'X-Session-Id': t } })); if (f) return f; }
+          for (const t of tries) { const f = findFlag(await call('GET', `/api/v1/svc/${this.id}/account`, { headers: { 'X-Session-Id': t } })); if (f) return f; }
           return null;
         } });
     });
@@ -197,7 +197,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (s === path) return this.fixedNow ? res.type('text/plain').send('GET /login?user=ops&pass=[removed]\n') : res.type('text/plain').send(`GET /login?user=ops&pass=${this.flag} 200\nGET /health 200\n`);
           return deny(res, 404, 'Not found');
         },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}${path}`)); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}${path}`)); } });
     });
     // 5. cleartext session cookie, no HSTS
     [['no Secure flag and no HSTS', { secure: false, hsts: null }, '/login'], ['Secure flag but no HSTS', { secure: true, hsts: null }, '/signin'], ['HSTS with a 1-day max-age', { secure: false, hsts: 'max-age=86400' }, '/session'], ['HSTS without includeSubDomains', { secure: false, hsts: 'max-age=31536000' }, '/auth']].forEach(([why, cfg, ep]) => {
@@ -205,12 +205,12 @@ module.exports = function register({ add, cookies, findFlag }) {
         handle(req, res) {
           if (sub(this, req) !== ep) return deny(res, 404, 'Not found');
           const strong = this.fixedNow;
-          res.setHeader('Set-Cookie', `lab_session=${strong ? hex(12) : this.flag}; Path=/api/v1/labs/${this.id}; HttpOnly; SameSite=Lax${strong || cfg.secure ? '; Secure' : ''}`);
+          res.setHeader('Set-Cookie', `app_session=${strong ? hex(12) : this.flag}; Path=/api/v1/svc/${this.id}; HttpOnly; SameSite=Lax${strong || cfg.secure ? '; Secure' : ''}`);
           if (strong) res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
           else if (cfg.hsts) res.setHeader('Strict-Transport-Security', cfg.hsts);
           return res.json({ success: true, data: { loggedIn: true } });
         },
-        async solve(call) { return findFlag({ headers: (await call('POST', `/api/v1/labs/${this.id}${ep}`, { body: {} })).headers }); } });
+        async solve(call) { return findFlag({ headers: (await call('POST', `/api/v1/svc/${this.id}${ep}`, { body: {} })).headers }); } });
     });
   })();
 };

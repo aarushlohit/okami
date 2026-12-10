@@ -32,7 +32,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           title: `${label} viewer (${kind})`, variant: { kind, res0, victim },
           hint: { 'path-int': `GET /${res0}/<n>. Yours is /${res0}/1.`, 'query-int': `GET ?id=<n>. Yours is id=1.`, 'body-int': 'POST {id}. Yours is 1.', header: 'GET with X-Account-Id. Yours is 1.', base64: `GET /<id>. Yours is "${b64(1)}".`, md5: `GET /<id>. Yours is "${md5(1)}".`, hex: `GET /<id>. Yours is "${hex8(1)}".`, 'uuid-list': 'GET /list shows records, GET /<uuid> opens one.' }[kind],
           handle(req, res) {
-            const sub = req.path.slice(('/api/v1/labs/' + this.id).length).replace(/^\//, '');
+            const sub = req.path.slice(('/api/v1/svc/' + this.id).length).replace(/^\//, '');
             let rec = null;
             if (kind === 'uuid-list' && (sub === 'list' || sub === '')) return res.json({ success: true, data: { records: recs.map((r) => ({ uuid: r.uuid, title: r.title })) } });
             if (kind === 'path-int') rec = find(sub.replace(new RegExp('^' + res0 + 's?/'), ''));
@@ -46,7 +46,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           },
           async solve(call) {
             const v = recs.find((r) => r.id === victim);
-            const base = '/api/v1/labs/' + this.id;
+            const base = '/api/v1/svc/' + this.id;
             if (kind === 'uuid-list') {
               const l = await call('GET', base + '/list');
               const pick = (l.json?.data?.records || []).find((r) => /^Confidential/.test(r.title));
@@ -67,8 +67,8 @@ module.exports = function register({ add, cookies, findFlag }) {
   (function privEsc() {
     let n = 0;
     const mk = (o) => add(Object.assign({ id: 'PRIV-' + String(++n).padStart(3, '0'), sub: 'Privilege Escalation', fix: 'access', auth: true, cwe: 'CWE-269', owasp: 'A01:2021', sev: 'P1 Critical' }, o));
-    const ok = (d, res, extra) => res.json({ success: true, data: Object.assign({ flag: d.flag }, extra || {}) });
-    const sub = (d, req) => req.path.slice(('/api/v1/labs/' + d.id).length);
+    const ok = (d, res, extra) => res.json({ success: true, data: Object.assign({ internalRef: d.flag }, extra || {}) });
+    const sub = (d, req) => req.path.slice(('/api/v1/svc/' + d.id).length);
     const who = (req) => (req.user && req.user.id) || 'anon';
 
     // 1. mass assignment on the profile update, then the admin page honours the stored role
@@ -85,19 +85,19 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (s === '/admin') return !this.fixedNow && roles.get(who(req)) === 'admin' ? ok(this, res) : deny(res, 403, 'Admin only');
           return res.json({ success: true, data: { routes: ['/profile', '/admin'] } });
         },
-        async solve(call) { await call('PUT', `/api/v1/labs/${this.id}/profile`, { body: { displayName: 'x', [field]: field === 'isAdmin' ? true : 'admin' } }); return findFlag(await call('GET', `/api/v1/labs/${this.id}/admin`)); } });
+        async solve(call) { await call('PUT', `/api/v1/svc/${this.id}/profile`, { body: { displayName: 'x', [field]: field === 'isAdmin' ? true : 'admin' } }); return findFlag(await call('GET', `/api/v1/svc/${this.id}/admin`)); } });
     });
     // 2. forced browsing: an admin route exists with no check at all
     ['/admin/users', '/internal/export'].forEach((path) => {
       mk({ technique: `Forced browsing: ${path} has no authorization check`, title: `Hidden route ${path}`, hint: 'The menu only shows normal pages. Guess the admin ones.', variant: { path },
         handle(req, res) { return sub(this, req) === path && !this.fixedNow ? ok(this, res) : deny(res, 403, 'Admin only'); },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}${path}`)); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}${path}`)); } });
     });
     // 3. role taken from a request header
     ['X-Role', 'X-User-Role'].forEach((h) => {
       mk({ technique: `The server believes the ${h} header`, title: `Admin API (${h})`, hint: 'GET /admin. A gateway in front is meant to set the role header.', variant: { h },
         handle(req, res) { return !this.fixedNow && String(req.headers[h.toLowerCase()]).toLowerCase() === 'admin' ? ok(this, res) : deny(res, 403, 'Admin only'); },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}/admin`, { headers: { [h]: 'admin' } })); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}/admin`, { headers: { [h]: 'admin' } })); } });
     });
     // 4. path normalisation bypass of a deny rule
     [['/ADMIN', 'case'], ['/admin/', 'trailing slash']].forEach(([p, why]) => {
@@ -108,7 +108,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (s === '/admin') return deny(res, 403, 'Blocked by rule');
           return s.toLowerCase().replace(/\/+$/, '') === '/admin' ? ok(this, res) : deny(res, 404, 'Not found');
         },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}${p}`)); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}${p}`)); } });
     });
     // 5. HTTP verb tampering: only some verbs are protected
     ['PUT', 'PATCH'].forEach((verb) => {
@@ -118,14 +118,14 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (this.fixedNow || req.method === 'GET' || req.method === 'POST') return deny(res, 403, 'Admin only');
           return req.method === verb ? ok(this, res) : deny(res, 405, 'Method not allowed');
         },
-        async solve(call) { return findFlag(await call(verb, `/api/v1/labs/${this.id}/admin/promote`, { body: {} })); } });
+        async solve(call) { return findFlag(await call(verb, `/api/v1/svc/${this.id}/admin/promote`, { body: {} })); } });
     });
     // 6. privilege switch in the query string
     ['role=admin', 'isAdmin=true'].forEach((q) => {
       const [k, v] = q.split('=');
       mk({ technique: `A debug query parameter (?${q}) switches on admin mode`, title: `Reports (?${k})`, hint: 'GET /reports. A developer left something in for testing.', variant: { q },
         handle(req, res) { return !this.fixedNow && String(req.query[k]) === v ? ok(this, res) : deny(res, 403, 'Admin only'); },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}/reports?${q}`)); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}/reports?${q}`)); } });
     });
     // 7. change any user's password -> take over the admin
     [['1', 'admin'], ['admin', 'admin']].forEach(([uid, uname]) => {
@@ -137,13 +137,13 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (s === '/login') { const b = req.body || {}; return !this.fixedNow && b.user === uname && pw.has(uname) && b.pass === pw.get(uname) ? ok(this, res, { role: 'admin' }) : deny(res, 401, 'Wrong user or password'); }
           return deny(res, 404, 'Not found');
         },
-        async solve(call) { await call('PUT', `/api/v1/labs/${this.id}/users/${uid}/password`, { body: { password: 'Owned-' + uid } }); return findFlag(await call('POST', `/api/v1/labs/${this.id}/login`, { body: { user: uname, pass: 'Owned-' + uid } })); } });
+        async solve(call) { await call('PUT', `/api/v1/svc/${this.id}/users/${uid}/password`, { body: { password: 'Owned-' + uid } }); return findFlag(await call('POST', `/api/v1/svc/${this.id}/login`, { body: { user: uname, pass: 'Owned-' + uid } })); } });
     });
     // 8. function-level: the UI hides it, the API does not check
     ['/export/all', '/reports/all'].forEach((path) => {
       mk({ technique: `Function-level access control: ${path} is hidden in the UI but has no role check`, title: `Export (${path})`, hint: 'The export page only offers your own data. Find the endpoint for everyone\'s.', variant: { path },
         handle(req, res) { return sub(this, req) === path && !this.fixedNow ? ok(this, res, { rows: 4812 }) : sub(this, req) === '/export/mine' ? res.json({ success: true, data: { rows: 12 } }) : deny(res, 403, 'Managers only'); },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}${path}`)); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}${path}`)); } });
     });
     // 9. the client picks the claim when the token is issued
     ['role', 'scope'].forEach((claim) => {
@@ -154,7 +154,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (s === '/token') { const t = crypto.randomBytes(8).toString('hex'); toks.set(t, this.fixedNow ? 'user' : String((req.body || {})[claim] || 'user')); return res.json({ success: true, data: { token: t } }); }
           return s === '/admin' && toks.get(String(req.query.token)) === 'admin' && !this.fixedNow ? ok(this, res) : deny(res, 403, 'Admin only');
         },
-        async solve(call) { const t = (await call('POST', `/api/v1/labs/${this.id}/token`, { body: { user: 'guest', [claim]: 'admin' } })).json.data.token; return findFlag(await call('GET', `/api/v1/labs/${this.id}/admin?token=${t}`)); } });
+        async solve(call) { const t = (await call('POST', `/api/v1/svc/${this.id}/token`, { body: { user: 'guest', [claim]: 'admin' } })).json.data.token; return findFlag(await call('GET', `/api/v1/svc/${this.id}/admin?token=${t}`)); } });
     });
     // 10. the sign-up form accepts the account type
     ['type', 'accessLevel'].forEach((field) => {
@@ -164,7 +164,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (sub(this, req) !== '/register') return deny(res, 404, 'Not found');
           return !this.fixedNow && String(b[field]).toLowerCase() === 'admin' ? ok(this, res, { created: b.user, role: 'admin' }) : res.status(201).json({ success: true, data: { created: b.user, role: 'partner' } });
         },
-        async solve(call) { return findFlag(await call('POST', `/api/v1/labs/${this.id}/register`, { body: { user: 'newbie', password: 'Whatever123', [field]: 'admin' } })); } });
+        async solve(call) { return findFlag(await call('POST', `/api/v1/svc/${this.id}/register`, { body: { user: 'newbie', password: 'Whatever123', [field]: 'admin' } })); } });
     });
   })();
 };

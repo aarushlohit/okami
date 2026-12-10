@@ -316,14 +316,17 @@ app.get('/api/v1/health', function(req, res) {
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       apiVersion: '2.1.0',
-      database: db.getDriver() + ' (persistent)',
-      vulnerabilities: vulnerabilityCatalog.length
+      database: db.getDriver() + ' (persistent)'
     }
   });
 });
 
 // Bug catalog - Full access (auth required)
+// The answer key (technique and fix class for every target). Instructors only: a student has to find these.
 app.get('/api/v1/bug-catalog', authenticate, function(req, res) {
+  if (!req.user || req.user.role !== 'super_admin') {
+    return res.status(403).json({ success: false, error: { code: 'INSUFFICIENT_PERMISSIONS', message: 'You do not have permission to access this resource' } });
+  }
   res.json({
     success: true,
     data: {
@@ -382,15 +385,9 @@ app.get('/api/v1/public/team', function(req, res) {
   }) } });
 });
 
-// Public catalog - First 50 entries (no auth)
+// Public company info only. There is no list of targets: the attack surface has to be mapped.
 app.get('/api/v1/public/catalog', function(req, res) {
-  res.json({
-    success: true,
-    data: {
-      catalog: forStudent(vulnerabilityCatalog.slice(0, 50), null),
-      total: vulnerabilityCatalog.length
-    }
-  });
+  res.json({ success: true, data: { company: 'BlueMoon Groups', note: 'Partner and internal APIs are documented in the API reference.' } });
 });
 
 // ============================================================
@@ -1488,7 +1485,7 @@ async function bootstrap() {
     console.log('🌐 Server running on port ' + PORT);
     console.log('🔗 API Base: http://localhost:' + PORT + '/api');
     console.log('🏥 Health:   http://localhost:' + PORT + '/api/v1/health');
-    console.log('📋 Catalog:  http://localhost:' + PORT + '/api/v1/public/catalog');
+    console.log('📋 API spec: http://localhost:' + PORT + '/api/v1/openapi.json');
     console.log('🔍 Bug Cat:  http://localhost:' + PORT + '/api/v1/bug-catalog');
     console.log('🗄️  Database: ' + db.getDriver() + ' (persistent)');
     console.log('⚠️  WARNING: Contains intentional vulnerabilities!');

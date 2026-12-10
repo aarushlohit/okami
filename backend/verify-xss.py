@@ -53,16 +53,16 @@ with sync_playwright() as pw:
     for p in plans:
         key = p["sub"] + "|" + json.dumps(p["plan"], sort_keys=True).replace(p["id"], "<id>")
         if key in seen:
-            dupes.append(f"{p['id']}=={seen[key]}")
-        seen[key] = p["id"]
+            dupes.append(f"{p['cid']}=={seen[key]}")
+        seen[key] = p["cid"]
         if attack(browser, p):
             ok += 1
         else:
-            bad.append(f"{p['id']} not exploitable in the browser")
+            bad.append(f"{p['cid']} not exploitable in the browser")
     fix("apply", ["xss"])
     for p in plans:
         if attack(browser, p):
-            bad.append(f"{p['id']} STILL fires with the xss fix applied")
+            bad.append(f"{p['cid']} STILL fires with the xss fix applied")
         else:
             blocked += 1
     fix("reset", [])

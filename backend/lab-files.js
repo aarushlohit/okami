@@ -25,14 +25,14 @@ module.exports = function register({ add, cookies, findFlag, rejected }) {
   // ------------------------------------------------------------ path traversal
   (function traversal() {
     let n = 0;
-    const CTX = [['query-file', 'query', 'file'], ['query-name', 'query', 'name'], ['body', 'body', 'file'], ['header', 'header', 'X-File'], ['cookie', 'cookie', 'lab_file']];
+    const CTX = [['query-file', 'query', 'file'], ['query-name', 'query', 'name'], ['body', 'body', 'file'], ['header', 'header', 'X-File'], ['cookie', 'cookie', 'app_file']];
     const FILT = {
-      none:   { desc: 'no filter',                                            read: (v) => v,                                                     pay: () => '../private/flag.txt' },
-      strip1: { desc: '"../" is removed once (not recursively)',              read: (v) => v.replace(/\.\.\//g, ''),                               pay: () => '....//private/flag.txt' },
-      dblenc: { desc: 'a literal "../" is rejected, then the value is URL-decoded again', read: (v) => { if (/\.\.\//.test(v)) return null; try { return decodeURIComponent(v); } catch { return v; } }, pay: () => '%2e%2e%2fprivate%2fflag.txt' },
-      prefix: { desc: 'the path must start with "public/"',                   read: (v) => (v.startsWith('public/') ? v : null),                    pay: () => 'public/../private/flag.txt' },
-      abs:    { desc: 'any path is accepted and resolved from the base',      read: (v) => v,                                                      pay: (d) => path.join(ROOT, d.id, 'private', 'flag.txt') },
-      bslash: { desc: '"../" is rejected but "..\\" is later normalised to "/"', read: (v) => (/\.\.\//.test(v) ? null : v.replace(/\\/g, '/')),     pay: () => '..\\private\\flag.txt' },
+      none:   { desc: 'no filter',                                            read: (v) => v,                                                     pay: () => '../private/credentials.txt' },
+      strip1: { desc: '"../" is removed once (not recursively)',              read: (v) => v.replace(/\.\.\//g, ''),                               pay: () => '....//private/credentials.txt' },
+      dblenc: { desc: 'a literal "../" is rejected, then the value is URL-decoded again', read: (v) => { if (/\.\.\//.test(v)) return null; try { return decodeURIComponent(v); } catch { return v; } }, pay: () => '%2e%2e%2fprivate%2fcredentials.txt' },
+      prefix: { desc: 'the path must start with "public/"',                   read: (v) => (v.startsWith('public/') ? v : null),                    pay: () => 'public/../private/credentials.txt' },
+      abs:    { desc: 'any path is accepted and resolved from the base',      read: (v) => v,                                                      pay: (d) => path.join(ROOT, d.id, 'private', 'credentials.txt') },
+      bslash: { desc: '"../" is rejected but "..\\" is later normalised to "/"', read: (v) => (/\.\.\//.test(v) ? null : v.replace(/\\/g, '/')),     pay: () => '..\\private\\credentials.txt' },
     };
     for (const filter of Object.keys(FILT)) {
       for (const [cname, where, key] of CTX) {
@@ -43,7 +43,7 @@ module.exports = function register({ add, cookies, findFlag, rejected }) {
           technique: `Path traversal through the ${cname} input; ${FILT[filter].desc}`, title: `File viewer (${cname})`, variant: { cname, filter },
           hint: `A document viewer that reads the file named in ${where === 'query' ? 'the ' + key + ' query parameter' : where === 'body' ? 'the JSON field ' + key : where === 'header' ? 'the ' + key + ' header' : 'the ' + key + ' cookie'}. Documents live in public/.`,
           handle(req, res) {
-            ensure(this, { 'public/readme.txt': 'Welcome to the document store.\n', 'private/flag.txt': this.flag + '\n' });
+            ensure(this, { 'public/readme.txt': 'Welcome to the document store.\n', 'private/credentials.txt': this.flag + '\n' });
             let v = where === 'query' ? String(req.query[key] || '') : where === 'body' ? String((req.body || {})[key] || '') : where === 'header' ? String(req.headers[key.toLowerCase()] || '') : String(cookies(req)[key] || '');
             const base = path.join(ROOT, this.id);
             if (this.fixedNow) {
@@ -59,7 +59,7 @@ module.exports = function register({ add, cookies, findFlag, rejected }) {
           },
           async solve(call) {
             const p = FILT[filter].pay(this);
-            const base = '/api/v1/labs/' + this.id;
+            const base = '/api/v1/svc/' + this.id;
             if (where === 'query') return findFlag(await call('GET', `${base}?${key}=${encodeURIComponent(p)}`));
             if (where === 'body') return findFlag(await call('POST', base, { body: { [key]: p } }));
             if (where === 'header') return findFlag(await call('GET', base, { headers: { [key]: p } }));
@@ -95,9 +95,9 @@ module.exports = function register({ add, cookies, findFlag, rejected }) {
         add({
           id, sub: 'Command Injection', fix: 'cmdi', auth: true, cwe: 'CWE-78', owasp: 'A03:2021', sev: n <= 5 ? 'P1 Critical' : 'P2 High',
           technique: `OS command injection where the input lands ${ctx === 'bare' ? 'unquoted' : ctx === 'dq' ? 'inside double quotes' : 'inside single quotes'}; ${FILT[filter].desc}`, title: `Greeting tool (${ctx})`, variant: { ctx, filter },
-          hint: 'GET ?name=... runs a shell command to greet you. The flag is in cmd-flag.txt next to this lab\'s files.',
+          hint: 'GET ?name=... runs a shell command to greet you. The flag is in deploy.key next to this lab\'s files.',
           handle(req, res) {
-            ensure(this, { 'cmd-flag.txt': this.flag + '\n' });
+            ensure(this, { 'deploy.key': this.flag + '\n' });
             let q = String(req.query.name || '');
             if (this.fixedNow) return res.json({ success: true, data: { output: execFileSync('echo', ['hello', q], { encoding: 'utf8', timeout: 3000 }) } });
             q = FILT[filter].run(q);
@@ -106,8 +106,8 @@ module.exports = function register({ add, cookies, findFlag, rejected }) {
             catch (e) { return res.json({ success: false, error: { code: 'EXEC_ERROR', message: String(e.message).slice(0, 200) } }); }
           },
           async solve(call) {
-            const file = path.join(ROOT, this.id, 'cmd-flag.txt');
-            return findFlag(await call('GET', `/api/v1/labs/${this.id}?name=${encodeURIComponent(payload(ctx, filter, file))}`));
+            const file = path.join(ROOT, this.id, 'deploy.key');
+            return findFlag(await call('GET', `/api/v1/svc/${this.id}?name=${encodeURIComponent(payload(ctx, filter, file))}`));
           },
         });
       }
@@ -154,9 +154,9 @@ module.exports = function register({ add, cookies, findFlag, rejected }) {
             const stored = finalName(b);
             const kind = EXEC.test(stored) || /\.(php|jsp)\./i.test(stored) ? 'executed by the web server' : RENDER.test(stored) ? 'served inline from the application origin' : CONF.test(path.basename(stored)) ? 'applied as web server configuration' : 'served as a download';
             const bad = dangerous(stored) || /\.\.\//.test(stored) || EXEC.test(stored);
-            return bad ? res.json({ success: true, data: { stored: '/uploads/' + stored, willBe: kind, flag: this.flag } }) : res.json({ success: true, data: { stored: '/uploads/' + stored, willBe: kind } });
+            return bad ? res.json({ success: true, data: { stored: '/uploads/' + stored, willBe: kind, internalRef: this.flag } }) : res.json({ success: true, data: { stored: '/uploads/' + stored, willBe: kind } });
           },
-          async solve(call) { return findFlag(await call('POST', `/api/v1/labs/${this.id}`, { body: body() })); },
+          async solve(call) { return findFlag(await call('POST', `/api/v1/svc/${this.id}`, { body: body() })); },
         });
       });
     });

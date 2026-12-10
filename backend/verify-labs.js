@@ -37,8 +37,8 @@ async function fix(action, ids) {
     firstReq = null; seq = [];
     let got = null; try { got = await d.solve(call); } catch (e) { got = 'ERR ' + e.message; }
     const key = d.sub + '|' + require('crypto').createHash('sha1').update(seq.join('\n').split(d.id).join('<id>')).digest('hex');
-    if (seen.has(key)) dupes.push(d.id + '==' + seen.get(key)); else seen.set(key, d.id);
-    if (got === d.flag) pass++; else bad.push(d.id + ' vulnerable-run got ' + String(got).slice(0, 40));
+    if (seen.has(key)) dupes.push(d.catalogId + '==' + seen.get(key)); else seen.set(key, d.catalogId);
+    if (got === d.flag) pass++; else bad.push(d.catalogId + ' vulnerable-run got ' + String(got).slice(0, 40));
   }
   // with the fix(es) applied, no instance may leak its flag
   await fix('apply', fixes);
@@ -46,7 +46,13 @@ async function fix(action, ids) {
   for (const d of list) {
     firstReq = null;
     let got = null; try { got = await d.solve(call); } catch (e) { got = null; }
-    if (got === d.flag) bad.push(d.id + ' STILL LEAKS with fix ' + d.fix); else blocked++;
+    if (got === d.flag) bad.push(d.catalogId + ' STILL LEAKS with fix ' + d.fix); else blocked++;
+  }
+  // decoys look the same in the API spec but must never give anything up
+  let decoyLeaks = 0;
+  if (!only) {
+    for (const c of labs.decoys) { let got = null; try { got = await c.solve(call); } catch (e) { got = null; } if (got) { decoyLeaks++; bad.push('DECOY ' + c.catalogId + ' leaked'); } }
+    console.log(`decoys: ${labs.decoys.length}  leaked: ${decoyLeaks}`);
   }
   await fix('reset', []);
   console.log(`instances: ${list.length}  exploited: ${pass}  blocked-when-fixed: ${blocked}  duplicate-solutions: ${dupes.length}`);

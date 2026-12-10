@@ -20,21 +20,21 @@ module.exports = function register({ add, cookies, findFlag }) {
     if (head.alg !== 'HS256') return null;
     return sig === crypto.createHmac('sha256', secret).update(h + '.' + p).digest('base64url') ? body : null;
   }
-  const bearer = (req) => String(req.headers['x-lab-auth'] || '').replace(/^Bearer /, '');
+  const bearer = (req) => String(req.headers['x-auth-token'] || '').replace(/^Bearer /, '');
 
   // ------------------------------------------------------------ weak authentication
   (function weakAuth() {
     let n = 0;
     const id = () => 'AUTH-' + String(++n).padStart(3, '0');
     const mk = (o) => add(Object.assign({ sub: 'Weak Authentication', fix: 'secrets', auth: true, cwe: 'CWE-287', owasp: 'A07:2021', sev: 'P2 High' }, o));
-    const ok = (d, res, extra) => res.json({ success: true, data: Object.assign({ flag: d.flag }, extra || {}) });
+    const ok = (d, res, extra) => res.json({ success: true, data: Object.assign({ internalRef: d.flag }, extra || {}) });
     const no = (res, code, msg) => res.status(code || 401).json({ success: false, error: { code: 'AUTH_FAILED', message: msg || 'Authentication failed' } });
 
     // A. default credentials
     [['admin', 'admin'], ['admin', 'password'], ['root', 'toor'], ['test', 'test'], ['guest', 'guest123']].forEach(([u, p]) => {
       mk({ id: id(), technique: `Default credentials (${u}:${p})`, title: 'Router admin console', hint: 'POST {user, pass}. The vendor never changed the default login.', variant: { u, p },
         handle(req, res) { const b = req.body || {}; if (this.fixedNow) return no(res, 401, 'Default accounts are disabled'); return b.user === u && b.pass === p ? ok(this, res) : no(res); },
-        async solve(call) { return findFlag(await call('POST', `/api/v1/labs/${this.id}`, { body: { user: u, pass: p } })); } });
+        async solve(call) { return findFlag(await call('POST', `/api/v1/svc/${this.id}`, { body: { user: u, pass: p } })); } });
     });
     // B. 3-digit PIN, no lockout
     [[137, 'user'], [402, 'pin'], [815, 'code'], [26, 'otp'], [999, 'pass']].forEach(([pin, field]) => {
@@ -46,7 +46,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           return String(b[field]) === P ? ok(this, res) : no(res);
         },
         async solve(call) {
-          for (let i = 0; i < 1000; i++) { const f = findFlag(await call('POST', `/api/v1/labs/${this.id}`, { body: { [field]: String(i).padStart(3, '0') } })); if (f) return f; }
+          for (let i = 0; i < 1000; i++) { const f = findFlag(await call('POST', `/api/v1/svc/${this.id}`, { body: { [field]: String(i).padStart(3, '0') } })); if (f) return f; }
           return null;
         } });
     });
@@ -60,7 +60,7 @@ module.exports = function register({ add, cookies, findFlag }) {
         },
         async solve(call) {
           for (const g of ['123456', 'password', 'qwerty', 'letmein', 'iloveyou', 'admin', 'welcome', 'sunshine', 'dragon', 'football', 'monkey', 'princess']) {
-            const f = findFlag(await call('POST', `/api/v1/labs/${this.id}`, { body: { user: 'office', pass: g } })); if (f) return f;
+            const f = findFlag(await call('POST', `/api/v1/svc/${this.id}`, { body: { user: 'office', pass: g } })); if (f) return f;
           }
           return null;
         } });
@@ -74,7 +74,7 @@ module.exports = function register({ add, cookies, findFlag }) {
           if (this.fixedNow) return no(res, 400, 'Invalid token');
           return user && b.token === fn(user) ? ok(this, res, { reset: user }) : no(res, 400, 'Invalid token');
         },
-        async solve(call) { await call('POST', `/api/v1/labs/${this.id}/forgot`, { body: { user: 'victim' } }); return findFlag(await call('POST', `/api/v1/labs/${this.id}/reset`, { body: { user: 'victim', token: fn('victim') } })); } });
+        async solve(call) { await call('POST', `/api/v1/svc/${this.id}/forgot`, { body: { user: 'victim' } }); return findFlag(await call('POST', `/api/v1/svc/${this.id}/reset`, { body: { user: 'victim', token: fn('victim') } })); } });
     });
     // E. client-controlled "admin" marker
     [['cookie', 'admin=true'], ['header', 'X-Admin: 1'], ['query', 'debug=1'], ['cookie', 'role=administrator'], ['header', 'X-Forwarded-User: admin']].forEach(([where, spec]) => {
@@ -86,31 +86,31 @@ module.exports = function register({ add, cookies, findFlag }) {
           return String(got) === v ? ok(this, res) : no(res, 403, 'Forbidden');
         },
         async solve(call) {
-          if (where === 'cookie') return findFlag(await call('GET', `/api/v1/labs/${this.id}`, { headers: { Cookie: `${k}=${v}` } }));
-          if (where === 'header') return findFlag(await call('GET', `/api/v1/labs/${this.id}`, { headers: { [k]: v } }));
-          return findFlag(await call('GET', `/api/v1/labs/${this.id}?${k}=${v}`));
+          if (where === 'cookie') return findFlag(await call('GET', `/api/v1/svc/${this.id}`, { headers: { Cookie: `${k}=${v}` } }));
+          if (where === 'header') return findFlag(await call('GET', `/api/v1/svc/${this.id}`, { headers: { [k]: v } }));
+          return findFlag(await call('GET', `/api/v1/svc/${this.id}?${k}=${v}`));
         } });
     });
     // F. JWT with a guessable HMAC secret
     ['secret', 'changeme', 'password', 'jwtsecret', 'letmein1'].forEach((sec) => {
-      mk({ id: id(), technique: `JWT signed with a weak HMAC secret ('${sec}')`, title: 'Billing API (JWT)', hint: 'POST /login {user:"guest"} returns a token (role guest). GET /admin needs role admin. Send the token in X-Lab-Auth.', variant: { sec },
+      mk({ id: id(), technique: `JWT signed with a weak HMAC secret ('${sec}')`, title: 'Billing API (JWT)', hint: 'POST /login {user:"guest"} returns a token (role guest). GET /admin needs role admin. Send the token in X-Auth-Token.', variant: { sec },
         handle(req, res) {
           if (/\/login$/.test(req.path)) return res.json({ success: true, data: { token: jwtSign({ sub: 'guest', role: 'guest' }, sec) } });
           const c = this.fixedNow ? null : jwtRead(bearer(req), sec, false);
           return c && c.role === 'admin' ? ok(this, res) : no(res, 403, 'Admin only');
         },
-        async solve(call) { await call('POST', `/api/v1/labs/${this.id}/login`, { body: { user: 'guest' } }); return findFlag(await call('GET', `/api/v1/labs/${this.id}/admin`, { headers: { 'X-Lab-Auth': jwtSign({ sub: 'guest', role: 'admin' }, sec) } })); } });
+        async solve(call) { await call('POST', `/api/v1/svc/${this.id}/login`, { body: { user: 'guest' } }); return findFlag(await call('GET', `/api/v1/svc/${this.id}/admin`, { headers: { 'X-Auth-Token': jwtSign({ sub: 'guest', role: 'admin' }, sec) } })); } });
     });
     // G. JWT alg=none accepted
     ['role', 'admin', 'group', 'level', 'scope'].forEach((claim) => {
       const want = { role: 'admin', admin: true, group: 'staff-admins', level: 9, scope: 'admin:all' }[claim];
-      mk({ id: id(), technique: `JWT alg=none accepted; the privilege claim is "${claim}"`, title: `Partner API (JWT, ${claim})`, hint: 'POST /login returns a signed token. The /admin route trusts the token. Send it in X-Lab-Auth.', variant: { claim },
+      mk({ id: id(), technique: `JWT alg=none accepted; the privilege claim is "${claim}"`, title: `Partner API (JWT, ${claim})`, hint: 'POST /login returns a signed token. The /admin route trusts the token. Send it in X-Auth-Token.', variant: { claim },
         handle(req, res) {
           if (/\/login$/.test(req.path)) return res.json({ success: true, data: { token: jwtSign({ sub: 'guest', [claim]: claim === 'admin' ? false : claim === 'level' ? 1 : 'guest' }, crypto.randomBytes(16).toString('hex')) } });
           const c = jwtRead(bearer(req), 'x', !this.fixedNow);
           return c && c[claim] === want ? ok(this, res) : no(res, 403, 'Admin only');
         },
-        async solve(call) { const t = b64u({ alg: 'none', typ: 'JWT' }) + '.' + b64u({ sub: 'guest', [claim]: want }) + '.'; return findFlag(await call('GET', `/api/v1/labs/${this.id}/admin`, { headers: { 'X-Lab-Auth': t } })); } });
+        async solve(call) { const t = b64u({ alg: 'none', typ: 'JWT' }) + '.' + b64u({ sub: 'guest', [claim]: want }) + '.'; return findFlag(await call('GET', `/api/v1/svc/${this.id}/admin`, { headers: { 'X-Auth-Token': t } })); } });
     });
     // H. forgeable (unsigned) session cookie
     const SESS = [
@@ -123,12 +123,12 @@ module.exports = function register({ add, cookies, findFlag }) {
     SESS.forEach(([name, enc, dec]) => {
       mk({ id: id(), technique: `Session cookie is an unsigned encoding (${name})`, title: `Member area (${name})`, hint: 'GET / sets a "member" session cookie. GET /admin needs role admin.', variant: { name },
         handle(req, res) {
-          if (!/\/admin$/.test(req.path)) { res.setHeader('Set-Cookie', `lab_sess=${enc('guest', 'member')}; Path=/api/v1/labs/${this.id}`); return res.json({ success: true, data: { welcome: 'guest' } }); }
+          if (!/\/admin$/.test(req.path)) { res.setHeader('Set-Cookie', `app_sess=${enc('guest', 'member')}; Path=/api/v1/svc/${this.id}`); return res.json({ success: true, data: { welcome: 'guest' } }); }
           if (this.fixedNow) return no(res, 403, 'Admin only');
-          let s = null; try { s = dec(cookies(req).lab_sess || ''); } catch { s = null; }
+          let s = null; try { s = dec(cookies(req).app_sess || ''); } catch { s = null; }
           return s && s.role === 'admin' ? ok(this, res) : no(res, 403, 'Admin only');
         },
-        async solve(call) { return findFlag(await call('GET', `/api/v1/labs/${this.id}/admin`, { headers: { Cookie: 'lab_sess=' + enc('guest', 'admin') } })); } });
+        async solve(call) { return findFlag(await call('GET', `/api/v1/svc/${this.id}/admin`, { headers: { Cookie: 'app_sess=' + enc('guest', 'admin') } })); } });
     });
   })();
 
@@ -146,7 +146,7 @@ module.exports = function register({ add, cookies, findFlag }) {
       ['a verbose error', '/crash', (f) => `Error: connect ECONNREFUSED db.internal:3306 (user=app password=${f})\n    at Pool.connect (/app/db.js:41)`, 'text/plain'],
       ['a backup file', '/config.bak', (f) => `db_user=app\ndb_pass=${f}\n`, 'text/plain'],
       ['API over-sharing', '/users/7', (f) => JSON.stringify({ id: 7, name: 'Sam', passwordHash: 'x', password: f }), 'application/json'],
-      ['a robots.txt pointer', '/robots.txt', (f, id) => `User-agent: *\nDisallow: /api/v1/labs/${id}/secret-notes.txt`, 'text/plain'],
+      ['a robots.txt pointer', '/robots.txt', (f, id) => `User-agent: *\nDisallow: /api/v1/svc/${id}/secret-notes.txt`, 'text/plain'],
       ['a response header', '/status', () => '', 'application/json'],
     ];
     M.forEach(([mech, suffix, build, ctype]) => {
@@ -154,7 +154,7 @@ module.exports = function register({ add, cookies, findFlag }) {
         const pre = v ? '/v1' : '';
         mk({ technique: `Credential exposed through ${mech}${v ? ' (forgotten old /v1 service)' : ''}`, title: `${mech} (${v ? 'old v1' : 'current'})`, hint: v ? 'The current API is fine, but an old version was never switched off.' : 'Look closely at what the service sends. Part of it should not be public.', variant: { mech, v },
           handle(req, res) {
-            const sub = req.path.slice(('/api/v1/labs/' + this.id).length);
+            const sub = req.path.slice(('/api/v1/svc/' + this.id).length);
             const nf = () => res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } });
             if (this.fixedNow) return nf();
             if (mech === 'a robots.txt pointer' && sub === pre + '/secret-notes.txt') return res.type('text/plain').send('prod password: ' + this.flag);
@@ -164,7 +164,7 @@ module.exports = function register({ add, cookies, findFlag }) {
             return nf();
           },
           async solve(call) {
-            const base = '/api/v1/labs/' + this.id + pre;
+            const base = '/api/v1/svc/' + this.id + pre;
             if (mech === 'a robots.txt pointer') { await call('GET', base + '/robots.txt'); return findFlag(await call('GET', base + '/secret-notes.txt')); }
             return findFlag(await call('GET', base + suffix));
           } });

@@ -38,12 +38,18 @@ There is no signup. Accounts that exist: the administrator, plus four fictional 
 `ADMIN_PASSWORD`. If no password is set, a random one is generated and printed once in the server log
 (`start-lab.sh` and `deploy/up.sh` set it for you and show where it is stored). Students are given no login.
 
-## The 415 lab instances
+## The 415 lab instances (the hunting surface)
 
-Every catalog entry is a separate, individually exploitable target at `/api/v1/labs/<ID>` (list: `GET /api/v1/labs`).
-Each has its own flag (`FLAG{<ID>-<hmac>}`, keyed by `LAB_FLAG_KEY`), its own context (where the input lands) and its
-own filter (what the developer "tried"), so the working request differs between instances. Each is gated on one
-`FIX_CATALOG` id: applying that fix makes it stop leaking its flag.
+Students are given **no list of targets and no hints**. Each of the 415 targets lives at an opaque route
+`/api/v1/svc/<slug>` (the slug is an HMAC, it does not name the bug). The way to find them is the way a real hunter would:
+the API spec, which is left readable without a login at the usual places (`/api/v1/openapi.json`, `/api/v1/swagger.json`,
+`/api/v1/docs`). It lists every path with its parameter, header, cookie and body-field names (never values), and it
+mixes in **166 decoys**: clones that behave like the patched code, so a hunter has to test to tell real from safe.
+The target list, hints and techniques are the answer key: `GET /api/v1/bug-catalog` as `super_admin` only.
+
+Each real target has its own proof marker (`OKAMI{<hmac>}`, keyed by `LAB_FLAG_KEY`), its own context (where the input lands) and
+its own filter (what the developer "tried"), so the working request differs between targets. Each is gated on one
+`FIX_CATALOG` id: applying that fix makes it stop leaking its marker.
 
 | Class | Instances | Fix | How "exploited" is proven |
 |---|---|---|---|
@@ -62,14 +68,14 @@ own filter (what the developer "tried"), so the working request differs between 
 
 The technique for each entry (`testMethod`) is the answer key: only `super_admin` sees it in `/bug-catalog`.
 
-A flag is not proof by itself: anyone with code execution on the container can read `LAB_FLAG_KEY`, so analysts
+A marker is not proof by itself: anyone with code execution on the container can read `LAB_FLAG_KEY`, so analysts
 should also ask for the reproduction request.
 
 Verify everything (the verifiers prove the exploit returns the flag, the fix blocks it, and no two instances in a
 class are solved by the same request sequence):
 
 ```bash
-# 335 non-browser instances, run inside the container (loopback skips the rate limiter)
+# 335 real targets + 166 decoys (decoys must leak nothing), run inside the container (loopback skips the rate limiter)
 docker compose exec -e LAB_FIX_TOKEN=... -e VERIFY_USER=sam.rivera -e VERIFY_PASS=... crm-api node verify-labs.js [ID-PREFIX]
 # 80 XSS instances in Chromium (needs LAB_FLAG_KEY and LAB_FIX_TOKEN in the environment)
 python3 backend/verify-xss.py http://127.0.0.1:3000
