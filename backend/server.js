@@ -636,6 +636,19 @@ function ensureStaff() {
   });
   return added;
 }
+// Give the seeded (ownerless) records to the staff, so every login has a book of business and the IDOR
+// lesson is visible: reading a colleague's lead is only a bug if the lead has an owner. Idempotent.
+function assignOwners() {
+  const ids = STAFF.map(function(st) { return 'staff-' + st.user; });
+  const real = new Set(users.map(function(u) { return String(u.id); }));  // owners that no longer exist count as ownerless
+  const orphan = function(v) { return !v || !real.has(String(v)); };
+  let n = 0;
+  [leads, deals].forEach(function(list) {
+    list.forEach(function(r, i) { if (orphan(r.ownerId)) { r.ownerId = ids[i % ids.length]; n++; } });
+  });
+  tickets.forEach(function(r, i) { if (orphan(r.assignedUserId)) { r.assignedUserId = ids[i % ids.length]; n++; } });
+  return n;
+}
 // ❌ VULNERABILITY: the company "team page" API is public and lists every staff login name.
 app.get('/api/v1/public/team', function(req, res) {
   res.json({ success: true, data: { company: 'BlueMoon Groups', team: STAFF.map(function(st) {
@@ -1669,7 +1682,9 @@ async function bootstrap() {
       console.log('[OKAMI] Mock CRM records written to ' + db.getDriver());
     }
 
-    if (ensureStaff()) { db.invalidateAll(); await db.flushAll(); console.log('[OKAMI] BlueMoon staff accounts created'); }
+    const staffAdded = ensureStaff();
+    const owned = assignOwners();
+    if (staffAdded || owned) { db.invalidateAll(); await db.flushAll(); console.log('[OKAMI] BlueMoon staff: ' + staffAdded + ' accounts created, ' + owned + ' records assigned'); }
 
     // The AI-leak lab reveals the administrator's credentials. On a restart the admin comes from the
     // database (seedData only runs on an empty one), so read them from the stored account.
